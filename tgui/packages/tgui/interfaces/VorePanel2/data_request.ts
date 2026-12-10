@@ -6,6 +6,7 @@ import {
 import { useEffect, useMemo } from 'react';
 import { useBackendStrict } from 'tgui/backend';
 import { sendAct } from 'tgui/events/act';
+import { logger } from 'tgui/logging';
 
 export type RequestId = string;
 
@@ -64,6 +65,11 @@ type Data = {
   requested: Record<string, any>;
 };
 
+export type UseDataRequestReturn<K extends readonly VorePanelKey[]> = {
+  result: CombinedVorePanelResponse<K> | null;
+  errors: string[];
+};
+
 /**
  * Call this to get data out of the handle_data_request system.
  * @param required List of required data for this component
@@ -72,7 +78,7 @@ type Data = {
  */
 export const useDataRequest = <K extends readonly VorePanelKey[]>(
   required: K,
-): CombinedVorePanelResponse<K> | null | undefined => {
+): UseDataRequestReturn<K> => {
   const { data } = useBackendStrict<Data>();
 
   // Stable as long as the contents and order of required are unchanged.
@@ -103,13 +109,15 @@ export const useDataRequest = <K extends readonly VorePanelKey[]>(
   // Actually parse The Thing
   const parsedData = useMemo(() => {
     const parsedData: object[] = [];
+    const errors: string[] = [];
+
     for (let i = 0; i < required.length; i++) {
       const key = required[i];
       const field = key.substring(key.lastIndexOf('.') + 1);
 
       // The server hasn't supplied this data yet.
       if (!(field in data.requested)) {
-        return undefined;
+        return { result: null, errors: [] };
       }
 
       const result = VorePanelDataSchema[required[i]].safeParse(data.requested);
@@ -119,17 +127,19 @@ export const useDataRequest = <K extends readonly VorePanelKey[]>(
       }
 
       for (const issue of result.error.issues) {
-        console.error('Zod validation error: ', issue);
+        errors.push(`${issue.message} at ${issue.path}`);
+        console.error(issue);
+        logger.error(issue);
       }
     }
 
     if (parsedData.length !== required.length) {
       console.error('Refusing to give any data due to zod validation error.');
-      return null;
+      return { result: null, errors: errors };
     }
 
-    return parsedData;
+    return { result: Object.assign({}, ...parsedData), errors };
   }, [requiredKey, data.requested]);
 
-  return parsedData as CombinedVorePanelResponse<K> | null | undefined;
+  return parsedData as UseDataRequestReturn<K>;
 };

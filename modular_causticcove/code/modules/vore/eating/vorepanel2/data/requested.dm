@@ -43,10 +43,12 @@
 
 /// Entry point into the requested data system
 /datum/vore_panel/proc/ui_data_requested(mob/user)
-	var/list/data = list()
+	var/alist/data = list()
 
 	for(var/request in requested_data)
-		data += handle_data_request(user, request)
+		var/value = handle_data_request(user, request)
+		if(value)
+			data += value
 
 	return data
 
@@ -57,16 +59,14 @@
 
 	// we'll always get at least 2, any further are the responsibilities of subhandlers
 	if(LAZYLEN(request_parts) < 2)
-		return list()
+		return null
 
 	var/first = popleft(request_parts)
 
 	switch(first)
-		if(REQUEST_GENERAL)
+		if(REQUEST_MOB)
 			return handle_data_request_general(user, request_parts)
-		if(REQUEST_INSIDE_BELLY)
-			return handle_data_request_inside(user, request_parts)
-		if(REQUEST_SELECTED_BELLY)
-			return handle_data_request_selected(user, request_parts)
+		if(REQUEST_VORE)
+			return handle_data_request_vore(user, request_parts)
 
-	return list()
+	return null
