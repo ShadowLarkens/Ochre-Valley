@@ -181,8 +181,10 @@ export const TgFontTarget = new Juke.Target({
   executes: () => bunTgfont('tgfont:build'),
 });
 
+import { OvDmTguiTypeBridgeFormatTarget } from './ov.js'; // OV Add: We need this for TGUI
+
 export const TguiTarget = new Juke.Target({
-  dependsOn: [BunTarget, BiomeInstallTarget],
+  dependsOn: [BunTarget, BiomeInstallTarget, OvDmTguiTypeBridgeFormatTarget], // OV Edit: Gotta run type bridge first
   inputs: [
     'tgui/rspack.config.ts',
     'tgui/**/package.json',
@@ -233,7 +235,7 @@ export const TestTarget = new Juke.Target({
   dependsOn: [DmTestTarget, TguiTestTarget],
 });
 
-export * from './ov.js'; // // OV Add: OV Specific Lints
+export * from './ov.js'; // OV Add: OV Specific Lints
 
 export const LintTarget = new Juke.Target({
   dependsOn: [TguiLintTarget],

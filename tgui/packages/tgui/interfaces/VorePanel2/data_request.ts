@@ -1,4 +1,9 @@
-import { useEffect } from 'react';
+import {
+  type CombinedVorePanelResponse,
+  VorePanelDataSchema,
+  type VorePanelKey,
+} from 'common/vore_panel_bindings';
+import { useEffect, useMemo } from 'react';
 import { useBackendStrict } from 'tgui/backend';
 import { sendAct } from 'tgui/events/act';
 
@@ -56,15 +61,22 @@ const updateRequestedPrefs = () => {
 
 // Internal data
 type Data = {
-  requested: any;
+  requested: Record<string, any>;
 };
 
-export const useDataRequest = (required: RequestId[]) => {
+/**
+ * Call this to get data out of the handle_data_request system.
+ * @param required List of required data for this component
+ * @returns `{ your data }` if all goes well, `null` if there was a parsing error,
+ * or `undefined` if parts of your data are missing, which indicates the server has not yet loaded it.
+ */
+export const useDataRequest = <K extends readonly VorePanelKey[]>(
+  required: K,
+): CombinedVorePanelResponse<K> | null | undefined => {
   const { data } = useBackendStrict<Data>();
 
   // Stable as long as the contents and order of required are unchanged.
   const requiredKey = required.join('');
-  // const uniqueRequired = useMemo(() => [...new Set(required)], [requiredKey]);
 
   useEffect(() => {
     for (const path of required) {
@@ -88,5 +100,36 @@ export const useDataRequest = (required: RequestId[]) => {
     };
   }, [requiredKey]);
 
-  return data.requested;
+  // Actually parse The Thing
+  const parsedData = useMemo(() => {
+    const parsedData: object[] = [];
+    for (let i = 0; i < required.length; i++) {
+      const key = required[i];
+      const field = key.substring(key.lastIndexOf('.') + 1);
+
+      // The server hasn't supplied this data yet.
+      if (!(field in data.requested)) {
+        return undefined;
+      }
+
+      const result = VorePanelDataSchema[required[i]].safeParse(data.requested);
+      if (result.success) {
+        parsedData.push(result.data);
+        continue;
+      }
+
+      for (const issue of result.error.issues) {
+        console.error('Zod validation error: ', issue);
+      }
+    }
+
+    if (parsedData.length !== required.length) {
+      console.error('Refusing to give any data due to zod validation error.');
+      return null;
+    }
+
+    return parsedData;
+  }, [requiredKey, data.requested]);
+
+  return parsedData as CombinedVorePanelResponse<K> | null | undefined;
 };

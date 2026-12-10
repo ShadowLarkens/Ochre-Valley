@@ -52,6 +52,7 @@
 
 /// Handle each requested bit of information
 /datum/vore_panel/proc/handle_data_request(mob/user, request)
+	//# PREFIX
 	var/list/request_parts = splittext(request, ".")
 
 	// we'll always get at least 2, any further are the responsibilities of subhandlers
