@@ -20,14 +20,16 @@ export enum PrefType {
   Number,
 }
 
+export type PrefEntryToggle = {
+  type: PrefType.Toggle;
+  key: string;
+  action: string;
+  tooltip: { main: string; enable: string; disable: string };
+  content: { enabled: string; disabled: string };
+};
+
 export type PrefEntry =
-  | {
-      type: PrefType.Toggle;
-      key: string;
-      action: string;
-      tooltip: { main: string; enable: string; disable: string };
-      content: { enabled: string; disabled: string };
-    }
+  | PrefEntryToggle
   | {
       type: PrefType.Number;
     };
@@ -652,61 +654,79 @@ export const PreferenceToggles: Record<string, PrefToggleData> = {
 
 export const VorePreferences: VorePreferencesSection[] = [
   {
-    heading: 'Vore',
-    id: 'voreouter',
+    heading: 'Preferences',
+    id: 'prefsouter',
     children: [
       {
-        heading: 'Prey & Pred Settings',
-        id: 'vorepreypredsettings',
-        content: Object.entries(PreferenceToggles)
-          .filter(([_key, value]) => value.category === Category.Both)
-          .map(([key, value]) => ({
-            type: PrefType.Toggle,
-            key,
-            action: value.action,
-            tooltip: value.tooltip,
-            content: value.content,
-          })),
-      },
-      {
-        heading: 'Pred-only Settings',
-        id: 'vorepredonlysettings',
-        content: Object.entries(PreferenceToggles)
-          .filter(([_key, value]) => value.category === Category.Pred)
-          .map(([key, value]) => ({
-            type: PrefType.Toggle,
-            key,
-            action: value.action,
-            tooltip: value.tooltip,
-            content: value.content,
-          })),
-      },
-      {
-        heading: 'Prey-only Settings',
-        id: 'vorepreyonlysettings',
-        content: Object.entries(PreferenceToggles)
-          .filter(([_key, value]) => value.category === Category.Prey)
-          .map(([key, value]) => ({
-            type: PrefType.Toggle,
-            key,
-            action: value.action,
-            tooltip: value.tooltip,
-            content: value.content,
-          })),
-      },
-      {
-        heading: 'Other Settings',
-        id: 'voreothersettings',
-        content: Object.entries(PreferenceToggles)
-          .filter(([_key, value]) => value.category === Category.Other)
-          .map(([key, value]) => ({
-            type: PrefType.Toggle,
-            key,
-            action: value.action,
-            tooltip: value.tooltip,
-            content: value.content,
-          })),
+        heading: 'Vore',
+        id: 'voreouter',
+        children: [
+          {
+            heading: 'Prey & Pred Settings',
+            id: 'vorepreypredsettings',
+            content: Object.entries(PreferenceToggles)
+              .filter(([_key, value]) => value.category === Category.Both)
+              .map(([key, value]) => ({
+                type: PrefType.Toggle,
+                key,
+                action: value.action,
+                tooltip: value.tooltip,
+                content: value.content,
+              })),
+          },
+          {
+            heading: 'Pred-only Settings',
+            id: 'vorepredonlysettings',
+            content: Object.entries(PreferenceToggles)
+              .filter(([_key, value]) => value.category === Category.Pred)
+              .map(([key, value]) => ({
+                type: PrefType.Toggle,
+                key,
+                action: value.action,
+                tooltip: value.tooltip,
+                content: value.content,
+              })),
+          },
+          {
+            heading: 'Prey-only Settings',
+            id: 'vorepreyonlysettings',
+            content: Object.entries(PreferenceToggles)
+              .filter(([_key, value]) => value.category === Category.Prey)
+              .map(([key, value]) => ({
+                type: PrefType.Toggle,
+                key,
+                action: value.action,
+                tooltip: value.tooltip,
+                content: value.content,
+              })),
+          },
+          {
+            heading: 'Other Settings',
+            id: 'voreothersettings',
+            content: Object.entries(PreferenceToggles)
+              .filter(([_key, value]) => value.category === Category.Other)
+              .map(([key, value]) => ({
+                type: PrefType.Toggle,
+                key,
+                action: value.action,
+                tooltip: value.tooltip,
+                content: value.content,
+              })),
+          },
+        ],
       },
     ],
   },
 ];
+
+const flatten = (
+  sections: VorePreferencesSection[],
+  level: number = 0,
+): (VorePreferencesSection & { level: number })[] => {
+  return sections.flatMap(({ id, heading, content, children = [] }) => [
+    { id, heading, content, level },
+    ...flatten(children, level + 1),
+  ]);
+};
+
+export const VorePreferencesFlat = flatten(VorePreferences);

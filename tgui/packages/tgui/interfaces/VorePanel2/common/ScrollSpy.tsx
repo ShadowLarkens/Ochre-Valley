@@ -2,43 +2,17 @@ import { useEffect, useState } from 'react';
 import { Tabs } from 'tgui-core/components';
 
 export type ScrollSpyHeader = {
-  id: string;
+  element: HTMLElement | null;
   name: string;
-  children?: ScrollSpyHeader[];
+  level: number;
 };
 export type ScrollSpyTabsProps = {
   headings: ScrollSpyHeader[];
+  root: HTMLElement | null;
 };
 
-type FlatScrollSpyHeader = Pick<ScrollSpyHeader, 'id' | 'name'> & {
+type FlatScrollSpyHeader = Pick<ScrollSpyHeader, 'element' | 'name'> & {
   level: number;
-};
-
-const flatten = (
-  items: ScrollSpyHeader[],
-  level = 0,
-): FlatScrollSpyHeader[] => {
-  return items.flatMap(({ id, name, children = [] }) => [
-    { id, name, level },
-    ...flatten(children, level + 1),
-  ]);
-};
-
-const getScrollRoot = (element: HTMLElement): HTMLElement | null => {
-  let ancestor = element.parentElement;
-
-  while (ancestor) {
-    const { overflowY } = getComputedStyle(ancestor);
-    const canScroll =
-      /(auto|scroll|overlay)/.test(overflowY) &&
-      ancestor.scrollHeight > ancestor.clientHeight;
-
-    if (canScroll) return ancestor;
-    ancestor = ancestor.parentElement;
-  }
-
-  // null means the document viewport
-  return null;
 };
 
 /**
@@ -48,21 +22,28 @@ const getScrollRoot = (element: HTMLElement): HTMLElement | null => {
 export const ScrollSpyTabs = (
   props: ScrollSpyTabsProps & React.ComponentProps<typeof Tabs.Tab>,
 ) => {
-  const { headings, ...rest } = props;
-  const flattened = flatten(props.headings);
+  const { headings, root, ...rest } = props;
 
-  const [activeId, setActiveId] = useState('');
+  const [activeId, setActiveId] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
+    // Get our root scroller (breaks if they're different but they aren't so w/e)
+    if (!root) {
+      return;
+    }
+
     // Get our HTML elements
-    const targets = flattened
-      .map(({ id }) => document.getElementById(id))
+    const targets = headings
+      .map(({ element }) => element)
       .filter((el) => el !== null);
     // Construct a map from ID to level for later
-    const levelById = new Map(flattened.map(({ id, level }) => [id, level]));
-    // Get our root scroller (breaks if they're different but they aren't so w/e)
-    const root = getScrollRoot(targets[0])!;
+    const levelMap = new Map(
+      headings.map(({ element, level }) => [element, level]),
+    );
 
+    if (!targets.length) {
+      return;
+    }
     // Main update handler for the IntersectionObserver
     const updateActive = () => {
       const rootTop = root.getBoundingClientRect().top;
@@ -73,7 +54,7 @@ export const ScrollSpyTabs = (
           return rect.top <= rootTop && rect.bottom > rootTop;
         })
         .sort((a, b) => {
-          const depth = (levelById.get(b.id) ?? 0) - (levelById.get(a.id) ?? 0);
+          const depth = (levelMap.get(b) ?? 0) - (levelMap.get(a) ?? 0);
           return (
             depth ||
             b.getBoundingClientRect().top - a.getBoundingClientRect().top
@@ -81,7 +62,7 @@ export const ScrollSpyTabs = (
         })[0];
 
       if (current) {
-        setActiveId(current.id);
+        setActiveId(current);
       }
     };
 
@@ -97,25 +78,24 @@ export const ScrollSpyTabs = (
     updateActive();
 
     return () => observer.disconnect();
-  }, [flattened]);
+  }, [headings, root]);
 
   const goToSection = (heading: ScrollSpyHeader) => {
-    const element = document.getElementById(heading.id);
-    if (element) {
-      element.scrollIntoView({
+    if (heading.element) {
+      heading.element.scrollIntoView({
         behavior: 'smooth',
         block: 'start',
       });
-      setActiveId(heading.id);
+      setActiveId(heading.element);
     }
   };
 
   return (
     <Tabs fill vertical>
-      {flattened.map((v) => (
+      {headings.map((v) => (
         <Tabs.Tab
           key={v.name}
-          selected={v.id === activeId}
+          selected={v.element === activeId}
           onClick={() => goToSection(v)}
           ml={v.level * 2}
           {...rest}
