@@ -1,10 +1,12 @@
-import { useSharedState } from 'tgui/backend';
+import { useBackend, useSharedState } from 'tgui/backend';
 import { Section, Stack } from 'tgui-core/components';
 import { BellyScroller } from '../common/belly_scroller';
+import { BellyUI } from '../common/belly_ui';
 import { LoadingHandler } from '../common/loading_handler';
 import { useDataRequest } from '../data_request';
 
 export const ActiveBellies = () => {
+  const { act } = useBackend();
   const dr = useDataRequest(['vore.all_bellies.all_bellies']);
   if (!dr.result) {
     return <LoadingHandler dr={dr} />;
@@ -24,7 +26,6 @@ export const ActiveBellies = () => {
     'inspected-active-belly',
     all_bellies[0].ref,
   );
-  const selected = all_bellies.find((v) => v.ref === selectedRef)!;
 
   const scroller_bellies = all_bellies.map((v) => ({
     ...v,
@@ -40,13 +41,16 @@ export const ActiveBellies = () => {
             showSavePreset
             onClickBelly={(ref) => {
               setSelectedRef(ref);
+              act('set_selected_belly', { ref });
             }}
             onAdd={() => {}}
             onSavePreset={() => {}}
           />
         </Stack.Item>
         <Stack.Divider />
-        <Stack.Item grow>{selected.name}</Stack.Item>
+        <Stack.Item grow>
+          <BellyUI showControls />
+        </Stack.Item>
       </Stack>
     </Section>
   );

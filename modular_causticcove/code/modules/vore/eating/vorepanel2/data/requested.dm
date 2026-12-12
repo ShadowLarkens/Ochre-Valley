@@ -43,7 +43,7 @@
 
 /// Entry point into the requested data system
 /datum/vore_panel/proc/ui_data_requested(mob/user)
-	var/alist/data = list()
+	var/alist/data = alist()
 
 	for(var/request in requested_data)
 		var/value = handle_data_request(user, request)

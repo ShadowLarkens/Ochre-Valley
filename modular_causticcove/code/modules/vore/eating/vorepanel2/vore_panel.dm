@@ -30,6 +30,8 @@
 /datum/vore_panel
 	/// Reference to our host mob.
 	var/mob/host
+	/// Currently selected belly for additional data
+	var/obj/belly/selected_belly
 
 /datum/vore_panel/New(mob/new_host)
 	if(istype(new_host))
@@ -84,3 +86,12 @@
 	. = ui_act_requested_data(action, params, ui, state)
 	if(.)
 		return
+
+	switch(action)
+		if("set_selected_belly")
+			var/ref = params["ref"]
+			var/obj/belly/B = locate(ref)
+			if(!istype(B) || B.owner != host)
+				return TRUE
+			selected_belly = B
+			return TRUE
