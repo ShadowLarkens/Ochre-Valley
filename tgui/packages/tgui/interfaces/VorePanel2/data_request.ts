@@ -35,7 +35,7 @@ const sameSet = <T>(a: Set<T>, b: Set<T>): boolean => {
 const DEBOUNCE_MS = 20;
 let debounceTimer: ReturnType<typeof setTimeout> | undefined;
 
-const updateRequestedPrefs = () => {
+const updateRequestedData = () => {
   if (debounceTimer !== undefined) {
     clearTimeout(debounceTimer);
   }
@@ -89,7 +89,7 @@ export const useDataRequest = <K extends readonly VorePanelKey[]>(
       CURRENT_REQUESTS[path] = (CURRENT_REQUESTS[path] ?? 0) + 1;
     }
 
-    updateRequestedPrefs();
+    updateRequestedData();
 
     return () => {
       for (const path of required) {
@@ -102,7 +102,7 @@ export const useDataRequest = <K extends readonly VorePanelKey[]>(
         }
       }
 
-      updateRequestedPrefs();
+      updateRequestedData();
     };
   }, [requiredKey]);
 
@@ -131,6 +131,7 @@ export const useDataRequest = <K extends readonly VorePanelKey[]>(
         console.error(issue);
         logger.error(issue);
       }
+      console.info(data.requested);
     }
 
     if (parsedData.length !== required.length) {

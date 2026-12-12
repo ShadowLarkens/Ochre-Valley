@@ -10,7 +10,7 @@ export const ActiveBellies = () => {
     return <LoadingHandler dr={dr} />;
   }
 
-  const { all_bellies } = dr.result!;
+  const { all_bellies } = dr.result;
   if (!all_bellies?.length) {
     return (
       <Section fill m={1}>
