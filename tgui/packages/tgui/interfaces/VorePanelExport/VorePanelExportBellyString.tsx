@@ -134,13 +134,6 @@ export const generateBellyString = (belly: Belly, index: number) => {
     sound_volume,
     noise_freq,
 
-    // Visuals
-    affects_vore_sprites,
-    count_absorbed_prey_for_sprite,
-    resist_triggers_animation,
-    size_factor_for_sprite,
-    belly_sprite_to_affect,
-
     // Visuals (Belly Fullscreens Preview and Coloring)
     belly_fullscreen,
     belly_fullscreen_color,
@@ -634,29 +627,6 @@ export const generateBellyString = (belly: Belly, index: number) => {
   result += '<div class="accordion-body">';
   result += '<b>Vore Sprites</b>';
   result += '<ul class="list-group">';
-
-  const visualItems = [
-    {
-      label: 'Affect Vore Sprites',
-      value: affects_vore_sprites,
-      formatter: getYesNo,
-    },
-    {
-      label: 'Count Absorbed prey for vore sprites',
-      value: count_absorbed_prey_for_sprite,
-      formatter: getYesNo,
-    },
-    {
-      label: 'Animation when prey resist',
-      value: resist_triggers_animation,
-      formatter: getYesNo,
-    },
-    { label: 'Vore Sprite Size Factor', value: size_factor_for_sprite },
-    { label: 'Belly Sprite to affect', value: belly_sprite_to_affect },
-  ];
-
-  result += formatListItems(visualItems);
-
   result += '</ul>';
   result += '<b>Belly Fullscreens Preview and Coloring</b>';
   result += '<ul class="list-group">';

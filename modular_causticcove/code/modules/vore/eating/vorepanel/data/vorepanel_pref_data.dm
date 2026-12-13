@@ -28,11 +28,8 @@ GLOBAL_LIST_INIT(vore_pref_data_var_passthrough, list(
 		"liq_rec" = owner.receive_reagents,
 		"liq_giv" = owner.give_reagents,
 		"liq_apply" = owner.apply_reagents,
-
-		"dropdown_preferences" = list(
-			"strip_active" = owner.size_strip_preference,
-			"selective_active" = owner.selective_preference, //Reveal active selective mode in prefs
-		)
+		"strip_active" = owner.size_strip_preference,
+		"selective_active" = owner.selective_preference,
 	)
 
 	for(var/var_name in GLOB.vore_pref_data_var_passthrough)

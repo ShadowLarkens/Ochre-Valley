@@ -8,7 +8,6 @@ import {
   Section,
   Stack,
   Tabs,
-  Tooltip,
 } from 'tgui-core/components';
 import type { BooleanLike } from 'tgui-core/react';
 import { createSearch } from 'tgui-core/string';
@@ -142,7 +141,6 @@ export const VoreBellySelectionAndCustomization = (props: {
                 selected={!!belly.selected}
                 textColor={digestModeToColor[belly.digest_mode!]}
                 onClick={() => act('bellypick', { bellypick: belly.ref })}
-                backgroundColor={belly.prevent_saving ? '#180000' : undefined}
               >
                 <Stack
                   fill
@@ -153,17 +151,6 @@ export const VoreBellySelectionAndCustomization = (props: {
                 >
                   <Stack.Item grow>
                     {belly.name} ({belly.contents})
-                  </Stack.Item>
-                  <Stack.Item>
-                    {!!belly.prevent_saving && (
-                      <Tooltip position="right" content="Temporary belly">
-                        <Icon
-                          name="triangle-exclamation"
-                          mr={0.5}
-                          color="red"
-                        />
-                      </Tooltip>
-                    )}
                   </Stack.Item>
                 </Stack>
               </Tabs.Tab>

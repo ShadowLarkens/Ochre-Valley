@@ -108,7 +108,7 @@
 	var/tmp/list/belly_surrounding = list()		// A list of living mobs surrounded by this belly, including inside containers, food, on mobs, etc. Exclusing inside other bellies.
 
 	// List of vis contents holders for our contents
-	var/tmp/alist/contents_appearances = alist()
+	var/alist/contents_appearances = alist()
 
 /obj/belly/Initialize(mapload)
 	. = ..()
@@ -151,6 +151,7 @@
 	if(!owner)
 		thing.forceMove(get_turf(src))
 		return
+	add_vis_contents(thing)
 	thing.enter_belly(src) // Atom movable proc, does nothing by default. Overridden in children for special behavior.
 	if(owner && istype(owner.loc,/turf/open) && !belly_data.cycle_sloshed && reagents.total_volume > 0)
 		var/S = pick(GLOB.slosh)
@@ -239,6 +240,7 @@
 	. = ..()
 	if(QDELETED(owner))
 		return
+	remove_vis_contents(thing)
 	thing.exit_belly(src) // atom movable proc, does nothing by default. Overridden in children for special behavior.
 	if(isbelly(thing.loc))
 		return

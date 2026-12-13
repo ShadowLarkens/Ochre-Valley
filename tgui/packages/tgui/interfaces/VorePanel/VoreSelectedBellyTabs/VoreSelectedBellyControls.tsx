@@ -38,7 +38,7 @@ export const VoreSelectedBellyControls = (props: {
     mode_options,
     item_mode_options,
   } = bellyModeData;
-  const { partial_selected_egg_cycles, max_egg_cycles } = data;
+  const { selected_egg_cycles, max_egg_cycles } = data;
 
   const bellyNames = bellyDropdownNames.map((belly) => {
     return belly.displayText;
@@ -130,7 +130,7 @@ export const VoreSelectedBellyControls = (props: {
             <Stack.Item>
               <Tooltip content="Egg Progress">
                 <ProgressBar
-                  value={partial_selected_egg_cycles}
+                  value={selected_egg_cycles || 0}
                   maxValue={max_egg_cycles}
                   width={6}
                 />

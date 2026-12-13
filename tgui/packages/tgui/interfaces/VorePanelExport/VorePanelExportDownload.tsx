@@ -14,7 +14,7 @@ export const downloadPrefs = (extension: string) => {
     return;
   }
 
-  const validBellies = bellies.filter((belly) => !belly.prevent_saving);
+  const validBellies = bellies;
 
   const datesegment = getCurrentTimestamp();
 

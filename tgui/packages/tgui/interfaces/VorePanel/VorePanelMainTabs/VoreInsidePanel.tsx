@@ -21,15 +21,11 @@ export const VoreInsidePanel = (props: { inside: InsideData }) => {
   } = inside;
 
   if (!belly_name) {
-    return (
-      <Section fill title="Inside">
-        You aren&apos;t inside anyone.
-      </Section>
-    );
+    return <Section title="Inside">You aren&apos;t inside anyone.</Section>;
   }
 
   return (
-    <Section title="Inside" fill scrollable>
+    <Section title="Inside" scrollable>
       <Stack vertical fill>
         <Stack.Item>
           <Box color="green" inline>

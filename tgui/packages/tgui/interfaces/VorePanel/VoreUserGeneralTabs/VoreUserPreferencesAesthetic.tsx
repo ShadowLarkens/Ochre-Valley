@@ -11,7 +11,6 @@ import { VorePanelEditDropdown } from '../VorePanelElements/VorePanelEditDropdow
 import { VorePanelEditSwitch } from '../VorePanelElements/VorePanelEditSwitch';
 
 export const VoreUserPreferencesAesthetic = (props: {
-  editMode: boolean;
   active_belly: string | null;
   our_bellies: BellyData[];
   belly_rub_target: string | null;
@@ -22,7 +21,6 @@ export const VoreUserPreferencesAesthetic = (props: {
   presets: string;
 }) => {
   const {
-    editMode,
     active_belly,
     belly_rub_target,
     our_bellies,
@@ -60,7 +58,7 @@ export const VoreUserPreferencesAesthetic = (props: {
                       <VorePanelEditColor
                         name_of="sprite color"
                         removePlaceholder
-                        editMode={editMode}
+                        editMode={true}
                         action="set_vs_color"
                         subAction={entry}
                         value_of={entry}
@@ -74,7 +72,7 @@ export const VoreUserPreferencesAesthetic = (props: {
                       <Stack.Item>
                         <VorePanelEditSwitch
                           hideIcon
-                          editMode={editMode}
+                          editMode={true}
                           action="toggle_vs_multiply"
                           subAction={entry}
                           active={!!vore_sprite_multiply[entry]}
@@ -83,7 +81,6 @@ export const VoreUserPreferencesAesthetic = (props: {
                             entry +
                             "' sprite."
                           }
-                          color={!editMode ? 'white' : undefined}
                           content={
                             vore_sprite_multiply[entry] ? 'Multiply' : 'Add'
                           }
@@ -100,7 +97,7 @@ export const VoreUserPreferencesAesthetic = (props: {
                   <VorePanelEditDropdown
                     action={'set_belly_rub'}
                     icon="crosshairs"
-                    editMode={editMode}
+                    editMode={true}
                     options={locationNames}
                     entry={
                       belly_rub_target
@@ -126,7 +123,7 @@ export const VoreUserPreferencesAesthetic = (props: {
             )}
             <VorePanelEditTextTabs
               exactLength
-              editMode={editMode}
+              editMode={true}
               messsageOptionsLeft={aestethicMessages.possible_messages}
               activeTab={aestethicMessages.aest_subtab}
               tabAction="change_aset_message_option"

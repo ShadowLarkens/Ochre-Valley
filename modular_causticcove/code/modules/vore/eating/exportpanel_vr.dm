@@ -12,17 +12,6 @@
 		ui.open()
 		ui.set_autoupdate(FALSE)
 
-/*/datum/vore_look/export_panel/ui_fallback(payload) <-- Hopefully nothing important...?
-	if(..())
-		return TRUE*/
-
-	//var/mob/living/host = usr
-	//host.vorebelly_printout(TRUE)
-
-/datum/vore_look/export_panel/ui_act(action, params)
-	if(..())
-		return TRUE
-
 /datum/vore_look/export_panel/ui_data(mob/user)
 	var/list/data = list()
 	var/mob/living/host = user

@@ -1,6 +1,5 @@
 import { useBackend } from 'tgui/backend';
 import { Button, Section, Stack } from 'tgui-core/components';
-import type { BooleanLike } from 'tgui-core/react';
 import type { BellyData, GeneralPrefData } from '../types';
 import { VoreUserPreferencesAesthetic } from '../VoreUserGeneralTabs/VoreUserPreferencesAesthetic';
 import { VoreUserPreferencesSpont } from '../VoreUserGeneralTabs/VoreUserPreferencesSpont';
@@ -9,32 +8,19 @@ import { VoreUserPreferencesSpont } from '../VoreUserGeneralTabs/VoreUserPrefere
  */
 export const VoreUserGeneral = (props: {
   general_pref_data?: GeneralPrefData;
-  editMode: boolean;
-  persist_edit_mode: BooleanLike;
   our_bellies: BellyData[];
-  toggleEditMode: React.Dispatch<React.SetStateAction<boolean>>;
   presets: string;
 }) => {
   const { act } = useBackend();
-  const {
-    general_pref_data,
-    editMode,
-    persist_edit_mode,
-    our_bellies,
-    toggleEditMode,
-    presets,
-  } = props;
+  const { general_pref_data, our_bellies, presets } = props;
 
   return (
-    <Section fill>
+    <Section>
       <Stack vertical fill>
         {!!general_pref_data && (
           <>
             <Stack.Item>
               <VoreUserPreferencesSpont
-                editMode={editMode}
-                persist_edit_mode={persist_edit_mode}
-                toggleEditMode={toggleEditMode}
                 active_belly={general_pref_data.active_belly}
                 our_bellies={our_bellies}
                 spont_rear={general_pref_data.spont_rear}
@@ -45,7 +31,6 @@ export const VoreUserGeneral = (props: {
             </Stack.Item>
             <Stack.Item grow>
               <VoreUserPreferencesAesthetic
-                editMode={editMode}
                 active_belly={general_pref_data.active_belly}
                 belly_rub_target={general_pref_data.belly_rub_target}
                 aestethicMessages={general_pref_data.aestethic_messages}

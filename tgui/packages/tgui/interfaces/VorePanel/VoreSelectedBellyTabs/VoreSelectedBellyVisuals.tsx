@@ -6,7 +6,6 @@ import type { BellyVisualData, HostMob } from '../types';
 import { VorePanelEditColor } from '../VorePanelElements/VorePanelEditColor';
 import { VorePanelEditSwitch } from '../VorePanelElements/VorePanelEditSwitch';
 import { BellyFullscreenSelection } from './VisualTab/BellyFullscreenSelection';
-import { VoreSpriteAffects } from './VisualTab/VoreSpriteAffect';
 
 export const VoreSelectedBellyVisuals = (props: {
   editMode: boolean;
@@ -56,29 +55,6 @@ export const VoreSelectedBellyVisuals = (props: {
 
   return (
     <Stack vertical fill>
-      <Stack.Item>
-        <Section
-          title="Affect Vore Sprites"
-          buttons={
-            <VorePanelEditSwitch
-              action="set_attribute"
-              subAction="b_affects_vore_sprites"
-              editMode={editMode}
-              tooltip="Allows you to toggle if this belly should affect voresprites"
-              active={!!affects_voresprite}
-            />
-          }
-        >
-          {!!affects_voresprite && (
-            <VoreSpriteAffects
-              editMode={editMode}
-              bellyVisualData={bellyVisualData}
-              hostMobtype={hostMobtype}
-              presets={presets}
-            />
-          )}
-        </Section>
-      </Stack.Item>
       <Stack.Item>
         <Section title="Vore FX">
           <Stack vertical fill>

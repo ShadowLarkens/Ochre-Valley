@@ -1,5 +1,12 @@
 /// This handles serializing, deserializing, and storing most data for an /obj/belly
 /datum/belly_data
+	/// WARNING: Read only, not used by belly, not saved
+	var/name_readonly
+	/// WARNING: Read only, not used by belly, not saved
+	var/desc_readonly
+	/// WARNING: Read only, not used by belly, not saved
+	var/digest_mode_readonly
+
 	/// Optional display name
 	var/display_name = ""
 	/// If all options for messages are shown
@@ -728,6 +735,14 @@
 		if(V in data)
 			vars[V] = data[V]
 
+	// Only used for
+	if("name" in data)
+		name_readonly = data["name"]
+	if("desc" in data)
+		desc_readonly = data["desc"]
+	if("digest_mode" in data)
+		digest_mode_readonly = data["digest_mode"]
+
 	return data
 
 /obj/belly/vars_to_save()
@@ -748,9 +763,9 @@
 	return data
 
 /obj/belly/deserialize(list/data)
-	. = ..()
+	// has to be done before ..() for save_digest_mode to load correctly
 	belly_data.deserialize(data)
-
+	. = ..()
 	reagent_chosen = belly_data.reagentid
 	ReagentSwitch()
 	STOP_PROCESSING(SSbellies, src)

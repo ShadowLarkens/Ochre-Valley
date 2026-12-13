@@ -80,7 +80,7 @@
 		if(show_pictures) //disables icon mode
 			if(inside_belly.contents.len <= max_icon_content)
 				icon_overflow = FALSE
-				info["icon"] = cached_nom_icon(O)
+				info["icon"] = "\ref[O]"
 			else
 				icon_overflow = TRUE
 		if(isliving(O))
@@ -319,7 +319,7 @@
 				if(show_pictures) //disables icon mode
 					if(selected.contents.len <= max_icon_content)
 						icon_overflow = FALSE
-						info["icon"] = cached_nom_icon(O)
+						info["icon"] = "\ref[O]"
 					else
 						icon_overflow = TRUE
 

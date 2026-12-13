@@ -1,14 +1,9 @@
 import { LabeledList, Section, Stack } from 'tgui-core/components';
-import type { BooleanLike } from 'tgui-core/react';
 import { capitalize } from 'tgui-core/string';
 import type { BellyData } from '../types';
-import { VorePanelEditToggle } from '../VorePanelElements/VorePanelCommonElements';
 import { VorePanelEditDropdown } from '../VorePanelElements/VorePanelEditDropdown';
 
 export const VoreUserPreferencesSpont = (props: {
-  editMode: boolean;
-  persist_edit_mode: BooleanLike;
-  toggleEditMode: React.Dispatch<React.SetStateAction<boolean>>;
   active_belly: string | null;
   our_bellies: BellyData[];
   spont_rear: string | null;
@@ -17,9 +12,6 @@ export const VoreUserPreferencesSpont = (props: {
   spont_right: string | null;
 }) => {
   const {
-    editMode,
-    persist_edit_mode,
-    toggleEditMode,
     active_belly,
     our_bellies,
     spont_rear,
@@ -37,17 +29,7 @@ export const VoreUserPreferencesSpont = (props: {
   const capitalizedName = active_belly && capitalize(active_belly);
 
   return (
-    <Section
-      title="Spontaneous Preferences"
-      scrollable
-      buttons={
-        <VorePanelEditToggle
-          editMode={editMode}
-          persistEditMode={persist_edit_mode}
-          toggleEditMode={toggleEditMode}
-        />
-      }
-    >
+    <Section title="Spontaneous Preferences" scrollable>
       <Stack vertical fill>
         <Stack.Item>
           <Stack>
@@ -58,7 +40,7 @@ export const VoreUserPreferencesSpont = (props: {
                     action="set_spont_belly"
                     subAction="rear"
                     icon="crosshairs"
-                    editMode={editMode}
+                    editMode={true}
                     options={locationNames}
                     entry={
                       spont_rear
@@ -72,7 +54,7 @@ export const VoreUserPreferencesSpont = (props: {
                     action="set_spont_belly"
                     subAction="front"
                     icon="crosshairs"
-                    editMode={editMode}
+                    editMode={true}
                     options={locationNames}
                     entry={
                       spont_front
@@ -90,7 +72,7 @@ export const VoreUserPreferencesSpont = (props: {
                     action="set_spont_belly"
                     subAction="left"
                     icon="crosshairs"
-                    editMode={editMode}
+                    editMode={true}
                     options={locationNames}
                     entry={
                       spont_left
@@ -104,7 +86,7 @@ export const VoreUserPreferencesSpont = (props: {
                     action="set_spont_belly"
                     subAction="right"
                     icon="crosshairs"
-                    editMode={editMode}
+                    editMode={true}
                     options={locationNames}
                     entry={
                       spont_right

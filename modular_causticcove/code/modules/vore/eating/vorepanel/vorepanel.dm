@@ -2,11 +2,10 @@
 // Vore management panel for players
 //
 
-#define STATION_PREF_NAME "Chomp" // CHOMPEdit
-#define VORE_BELLY_TAB 0
-#define VORE_INSIDE_TAB 1
-#define GENERAL_TAB 2
-#define PREFERENCE_TAB 3
+#define STATION_PREF_NAME "Ochre Valley"
+#define GENERAL_TAB 0
+#define VORE_BELLY_TAB 1
+#define VORE_INSIDE_TAB 2
 
 /mob
 	var/datum/vore_look/vorePanel
@@ -32,11 +31,9 @@
 	if(vorePanel)
 		SStgui.update_uis(vorePanel)
 
-//
-// Callback Handler for the Inside form
-//
+/// This datum handles retrieving data about all things vore to collect and show it
 /datum/vore_look
-	var/mob/host // Note, we do this in case we ever want to allow people to view others vore panels
+	var/mob/host
 	var/unsaved_changes = FALSE
 	var/show_pictures = TRUE
 	var/icon_overflow = FALSE
@@ -50,11 +47,13 @@
 	var/selected_message
 
 /datum/vore_look/New(mob/new_host)
+	START_PROCESSING(SSprocessing, src)
 	if(istype(new_host))
 		host = new_host
 	. = ..()
 
 /datum/vore_look/Destroy()
+	STOP_PROCESSING(SSprocessing, src)
 	host = null
 	. = ..()
 
@@ -80,56 +79,24 @@
 /datum/vore_look/ui_state(mob/user)
 	return GLOB.tgui_vorepanel_state
 
-/datum/vore_look/proc/send_partial_ui_data(list/data)
-	for(var/datum/tgui/ui in open_uis)
+/// Send some data regularly
+/datum/vore_look/process()
+	var/alist/data = automatic_ui_data()
+	for(var/datum/tgui/ui as anything in open_uis)
 		ui.send_update(data)
 
-/datum/vore_look/var/static/list/nom_icons
-/datum/vore_look/proc/cached_nom_icon(atom/target)
-	LAZYINITLIST(nom_icons)
-
-	var/key = ""
-	if(isobj(target))
-		key = "[target.type]"
-	else if(ismob(target))
-		var/mob/M = target
-		if(istype(M,/mob/living/simple_animal)) //not generating unique icons for every simplemob(number)
-			var/mob/living/simple_animal/S = M
-			key = "[S.icon_living]"
-		else
-			key = "\ref[target][M.real_name]"
-	if(nom_icons[key])
-		. = nom_icons[key]
-	else
-		. = icon2base64(getFlatIcon(target,defdir=SOUTH,no_anim=TRUE))
-		nom_icons[key] = .
-
-/datum/vore_look/ui_static_data(mob/user)
-	var/list/data = ..()
-
-	data["vore_words"] = list(
-		"%goo" = GLOB.vore_words_goo,
-		"%happybelly" = GLOB.vore_words_hbellynoises,
-		"%fat" = GLOB.vore_words_fat,
-		"%grip" = GLOB.vore_words_grip,
-		"%cozy" = GLOB.vore_words_cozyholdingwords,
-		"%angry" = GLOB.vore_words_angry,
-		"%acid" = GLOB.vore_words_acid,
-		"%snack" = GLOB.vore_words_snackname,
-		"%hot" = GLOB.vore_words_hot,
-		"%snake" = GLOB.vore_words_snake,
-	)
-	data["min_belly_name"] = BELLIES_NAME_MIN
-	data["max_belly_name"] = BELLIES_NAME_MAX
-	data["max_egg_cycles"] = 10
+/// Called by process every SSprocessing tick and sent to all windows + on constant data update (covers new window and window reload)
+/datum/vore_look/proc/automatic_ui_data()
+	var/alist/data = alist()
 
 	var/obj/belly/selected = host.vore_selected
 	data["selected_egg_cycles"] = selected?.belly_data.egg_cycles
 
 	return data
 
+/// Called by updateVRPanel + new UI
 /datum/vore_look/ui_data(mob/user)
-	var/list/data = list()
+	var/list/data = ..()
 
 	if(!host)
 		return data
@@ -154,6 +121,15 @@
 	data["general_pref_data"] = null
 
 	switch(active_tab)
+		if(GENERAL_TAB)
+			// Preference data, we only ever need that when we go to the pref page!
+			data["prefs"] = get_preference_data(host)
+			data["general_pref_data"] = get_general_data(host)
+			data["our_bellies"] = get_vorebellies(host, FALSE) // used for selectors
+			// Content Data
+			data["show_pictures"] = show_pictures
+			data["icon_overflow"] = icon_overflow
+
 		if(VORE_BELLY_TAB)
 			data["active_vore_tab"] = active_vore_tab
 			data["host_mobtype"] = get_host_mobtype(host)
@@ -165,12 +141,8 @@
 			// List of all our bellies
 			data["our_bellies"] = get_vorebellies(host)
 
-			// Selected belly data. TODO, split this into sub data per tab, we don't need all of this at once, ever!
+			// Selected belly data. Split into subdata per tab internally.
 			data["selected"] = get_selected_data(host)
-
-			// has to be a root data element for partial updates
-			var/obj/belly/selected = host.vore_selected
-			data["partial_selected_egg_cycles"] = selected?.egg_cycles
 
 		if(VORE_INSIDE_TAB)
 			// Content Data
@@ -184,16 +156,35 @@
 			data["prey_abilities"] = get_prey_abilities(host, hostloc)
 			data["intent_data"] = get_intent_data(host, hostloc)
 
-		if(PREFERENCE_TAB)
-			// Preference data, we only ever need that when we go to the pref page!
-			data["prefs"] = get_preference_data(host)
-			// Content Data
-			data["show_pictures"] = show_pictures
-			data["icon_overflow"] = icon_overflow
 
-		if(GENERAL_TAB)
-			data["general_pref_data"] = get_general_data(host)
-			data["our_bellies"] = get_vorebellies(host, FALSE)
+	return data
+
+// Sent only during total state loss (f5/new UI)
+/datum/vore_look/ui_static_data(mob/user)
+	var/list/data = ..()
+
+	data["vore_words"] = list(
+		"%goo" = GLOB.vore_words_goo,
+		"%happybelly" = GLOB.vore_words_hbellynoises,
+		"%fat" = GLOB.vore_words_fat,
+		"%grip" = GLOB.vore_words_grip,
+		"%cozy" = GLOB.vore_words_cozyholdingwords,
+		"%angry" = GLOB.vore_words_angry,
+		"%acid" = GLOB.vore_words_acid,
+		"%snack" = GLOB.vore_words_snackname,
+		"%hot" = GLOB.vore_words_hot,
+		"%snake" = GLOB.vore_words_snake,
+	)
+	data["min_belly_name"] = BELLIES_NAME_MIN
+	data["max_belly_name"] = BELLIES_NAME_MAX
+	data["max_egg_cycles"] = 10
+
+	// Handles making sure they get autoupdated data on first open + F5
+	// we have to do it like this to avoid getting it stuffed in the constantData list
+	var/datum/tgui/ui = SStgui.get_open_ui(user, src)
+	if(ui)
+		var/list/autodata = automatic_ui_data()
+		ui.send_update(autodata)
 
 	return data
 
@@ -1232,7 +1223,6 @@
 			host.weight_messages = messages
 
 #undef STATION_PREF_NAME
+#undef GENERAL_TAB
 #undef VORE_BELLY_TAB
 #undef VORE_INSIDE_TAB
-#undef PREFERENCE_TAB
-#undef GENERAL_TAB
