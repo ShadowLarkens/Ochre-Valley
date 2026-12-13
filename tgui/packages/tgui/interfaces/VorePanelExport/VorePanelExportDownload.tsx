@@ -8,13 +8,16 @@ import { getCurrentTimestamp } from './VorePanelExportTimestamp';
 export const downloadPrefs = (extension: string) => {
   const { data } = useBackend<Data>();
 
-  const { db_version, db_repo, mob_name, bellies, soulcatcher } = data;
+  const { db_version, db_repo, mob_name, presets, soulcatcher } = data;
 
-  if (!bellies) {
+  if (!presets?.length) {
     return;
   }
 
-  const validBellies = bellies.filter((belly) => !belly.prevent_saving);
+  const bellyCount = presets.reduce(
+    (total, preset) => total + preset.bellies.length,
+    0,
+  );
 
   const datesegment = getCurrentTimestamp();
 
@@ -30,7 +33,7 @@ export const downloadPrefs = (extension: string) => {
           '<meta charset="utf-8">' +
           '<meta name="viewport" content="width=device-width, initial-scale=1">' +
           '<title>' +
-          validBellies.length +
+          bellyCount +
           ' Exported Bellies (DB_VER: ' +
           db_repo +
           '-' +
@@ -49,19 +52,27 @@ export const downloadPrefs = (extension: string) => {
         type: 'text/html',
       },
     );
-    validBellies.forEach((belly, i) => {
-      blob = new Blob([blob as Blob, generateBellyString(belly, i)], {
+    // Numbers the bellies across all presets, their element ids must be unique
+    let bellyIndex = 0;
+    presets.forEach((preset) => {
+      blob = new Blob([blob as Blob, `<h3 class="mt-4">${preset.name}</h3>`], {
         type: 'text/html',
+      });
+      preset.bellies.forEach((belly) => {
+        blob = new Blob(
+          [blob as Blob, generateBellyString(belly, bellyIndex++)],
+          { type: 'text/html' },
+        );
       });
     });
     if (soulcatcher) {
-      blob = new Blob([blob, generateSoulcatcherString(soulcatcher)], {
+      blob = new Blob([blob as Blob, generateSoulcatcherString(soulcatcher)], {
         type: 'text/html',
       });
     }
     blob = new Blob(
       [
-        blob,
+        blob as Blob,
         '</div>',
         '<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.0/dist/js/bootstrap.bundle.min.js" integrity="sha384-A3rJD856KowSb7dwlZdYEkO39Gagi7vIsF0jrRAoQmDKKtQBHUuLZ9AsSv4jD4Xa" crossorigin="anonymous"></script>',
         '</div></main></body></html>',
@@ -74,7 +85,7 @@ export const downloadPrefs = (extension: string) => {
     [mob_name]: {
       version: db_version,
       repo: db_repo,
-      bellies: validBellies,
+      presets: presets,
       soulcatcher: soulcatcher,
     },
   };

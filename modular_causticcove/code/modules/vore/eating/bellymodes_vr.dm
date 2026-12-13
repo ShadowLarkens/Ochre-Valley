@@ -51,11 +51,11 @@
 	var/list/touchable_atoms = contents - items_preserved
 	for(var/mob/dead/observer/G in touchable_atoms) // don't bother trying to process ghosts.
 		touchable_atoms -= G
-	var/datum/digest_mode/DM = GLOB.digest_modes["[digest_mode]"]
+	var/datum/digest_mode/DM = GLOB.digest_modes["[belly_data.digest_mode]"]
 	if(!DM)
-		log_runtime("Digest mode [digest_mode] didn't exist in the digest_modes list!!")
+		log_runtime("Digest mode [belly_data.digest_mode] didn't exist in the digest_modes list!!")
 		return FALSE
-	if(digest_mode == DM_EGG)
+	if(belly_data.digest_mode == DM_EGG)
 		prey_loop() //Apparently on Egg mode the sound loop never played before? Just slapping this here to fix that
 		if(DM.handle_atoms(src, contents))
 			updateVRPanels()
@@ -153,9 +153,9 @@
 		// belly_data.emote_lists can be = ""
 		var/list/EL
 		if(islist(belly_data.emote_lists))
-			EL = belly_data.emote_lists[digest_mode]
+			EL = belly_data.emote_lists[belly_data.digest_mode]
 
-		if((LAZYLEN(EL) || LAZYLEN(belly_data.emote_lists[DM_HOLD_ABSORBED]) || (digest_mode == DM_DIGEST && LAZYLEN(belly_data.emote_lists[DM_HOLD])) || (digest_mode == DM_SELECT && (LAZYLEN(belly_data.emote_lists[DM_HOLD])||LAZYLEN(belly_data.emote_lists[DM_DIGEST])||LAZYLEN(belly_data.emote_lists[DM_ABSORB])) )) && belly_data.next_emote <= world.time)
+		if((LAZYLEN(EL) || LAZYLEN(belly_data.emote_lists[DM_HOLD_ABSORBED]) || (belly_data.digest_mode == DM_DIGEST && LAZYLEN(belly_data.emote_lists[DM_HOLD])) || (belly_data.digest_mode == DM_SELECT && (LAZYLEN(belly_data.emote_lists[DM_HOLD])||LAZYLEN(belly_data.emote_lists[DM_DIGEST])||LAZYLEN(belly_data.emote_lists[DM_ABSORB])) )) && belly_data.next_emote <= world.time)
 			belly_data.next_emote = world.time + (belly_data.emote_time SECONDS)
 			for(var/mob/living/M in contents)
 				if(M.absorbed)
@@ -163,10 +163,10 @@
 					if(LAZYLEN(EL))
 						to_chat(M, span_notice(belly_format_string(EL, M, use_absorbed_count = TRUE)))
 				else
-					if (digest_mode == DM_SELECT)
+					if (belly_data.digest_mode == DM_SELECT)
 						var/datum/digest_mode/selective/DM_S = GLOB.digest_modes[DM_SELECT]
 						EL = belly_data.emote_lists[DM_S.get_selective_mode(src, M)]
-					else if(digest_mode == DM_DIGEST && !M.digestable)
+					else if(belly_data.digest_mode == DM_DIGEST && !M.digestable)
 						EL = belly_data.emote_lists[DM_HOLD]					// Use Hold's emote list if we're indigestible
 
 					if(LAZYLEN(EL))
@@ -367,16 +367,16 @@
 
 /obj/belly/proc/steal_nutrition(mob/living/L)
 	if(L.nutrition <= 110)
-		if(drainmode == DR_SLEEP && ishuman(L) && !L.IsSleeping()) //Slowly put prey to sleep
+		if(belly_data.drainmode == DR_SLEEP && ishuman(L) && !L.IsSleeping()) //Slowly put prey to sleep
 			if(L.drowsyness <= 105)
 				L.drowsyness = (L.drowsyness + 6)
 			if(L.drowsyness <= 90 && L.drowsyness >= 75)
 				to_chat(L, span_warning("You are about to fall unconscious!"))
 				to_chat(owner, span_warning("[L] is about to fall unconscious!"))
-		if(drainmode == DR_FAKE && ishuman(L)) //Slowly bring prey to the edge of sleep without crossing it
+		if(belly_data.drainmode == DR_FAKE && ishuman(L)) //Slowly bring prey to the edge of sleep without crossing it
 			if(L.drowsyness <= 93)
 				L.drowsyness = (L.drowsyness + 6)
-		if(drainmode == DR_WEIGHT && ishuman(L)) //Slowly drain your prey's weight and add it to your own
+		if(belly_data.drainmode == DR_WEIGHT && ishuman(L)) //Slowly drain your prey's weight and add it to your own
 			if(L.weight > 70)
 				L.weight -= (0.01 * L.weight_loss)
 				owner.weight += (0.01 * L.weight_loss) //intentionally dependant on the prey's weight loss ratio rather than the preds weight gain to keep them in pace with one another.
@@ -397,14 +397,6 @@
 		owner.updateVRPanel()
 	if(isanimal(owner))
 		owner.update_icon()
-
-/obj/belly/proc/send_partial_ui_data(list/data, prey_too = FALSE)
-	if(prey_too)
-		for(var/mob/living/M in belly_surrounding) //Changed to belly_surrounding from contents so updates happen for indirect viewers too
-			M.vorePanel?.send_partial_ui_data(data)
-	if(owner.vore_selected == src)
-		owner.vorePanel?.send_partial_ui_data(data)
-
 
 //OV edit
 /obj/belly/proc/steal_mana(mob/living/L)

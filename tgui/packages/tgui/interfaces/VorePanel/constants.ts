@@ -172,7 +172,7 @@ export const nutriTimeToText: Record<number, string> = {
   143: '24 hours',
 } as const;
 
-export const aestehticTabsToIcons: Record<string, string> = {
+export const aestheticTabsToIcons: Record<string, string> = {
   'Set Taste': 'grin-tongue',
   'Set Smell': 'wind',
   'Set Nutrition Examine': 'flask',
@@ -246,3 +246,8 @@ export const interactionModes = [
   { value: '1', displayText: 'Enabled (Default)' },
   { value: '2', displayText: 'Enabled (Intent)' },
 ];
+
+export const NODE_TYPE_TO_ATTRIBUTE: Record<string, string> = {
+  primary: 'b_transferlocation',
+  secondary: 'b_transferlocation_secondary',
+};

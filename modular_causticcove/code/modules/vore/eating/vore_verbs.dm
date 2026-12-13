@@ -117,18 +117,18 @@
 					if (HAS_TRAIT(T, TRAIT_DEATHLESS) && HAS_TRAIT(T, TRAIT_EASYDECAPITATION))
 						T_ext.drop_limb(FALSE)
 						T_ext.forceMove(B)
-						visible_message(span_warning("[src] swallows [T]'s [T_ext.name] into their [lowertext(B.name)]!"))
+						visible_message(span_warning("[src] swallows [T]'s [T_ext.name] into their [lowertext(B.belly_data.name)]!"))
 					else
 						T_ext.dismember(BRUTE, BCLASS_CUT, T, T_ext.body_part, 200, FALSE, TRUE)
 						T_ext.forceMove(B)
-						visible_message(span_warning("[src] swallows [T]'s [T_ext.name] into their [lowertext(B.name)]!"))
+						visible_message(span_warning("[src] swallows [T]'s [T_ext.name] into their [lowertext(B.belly_data.name)]!"))
 						//Set as vore death if head
 						var/mob/dead/observer/G = T.ghostize(TRUE)
 						G.vore_death = TRUE
 				else
 					T_ext.drop_limb(1) //Clean cut so it doesn't kill the prey completely.
 					T_ext.forceMove(B)
-					visible_message(span_warning("[src] swallows [T]'s [T_ext.name] into their [lowertext(B.name)]!"))
+					visible_message(span_warning("[src] swallows [T]'s [T_ext.name] into their [lowertext(B.belly_data.name)]!"))
 			else
 				playsound(T, 'sound/gore/flesh_eat_01.ogg', 100)
 				if (T_ext.body_part == HEAD)
@@ -203,7 +203,7 @@
 	set category = "Vore.Preferences" // OV Edit
 
 	show_vore_fx = !show_vore_fx
-	if(client.prefs_vr)
+	if(client.prefs_vr && is_vore_charmob())
 		client.prefs_vr.show_vore_fx = show_vore_fx
 	if (isbelly(loc))
 		var/obj/belly/B = loc
@@ -220,7 +220,7 @@
 	set category = "Vore.Preferences" // OV Edit
 
 	can_be_drop_pred = !can_be_drop_pred
-	if(client.prefs_vr)
+	if(client.prefs_vr && is_vore_charmob())
 		client.prefs_vr.can_be_drop_pred = can_be_drop_pred
 	to_chat(src, span_notice("You [can_be_drop_pred ? "will now" : "will not"] vore other players spontaneously. NOTE: This preferences has NOT been saved, to save please use the vore panel."))
 
@@ -229,7 +229,7 @@
 	set category = "Vore.Preferences" // OV Edit
 
 	can_be_drop_prey = !can_be_drop_prey
-	if(client.prefs_vr)
+	if(client.prefs_vr && is_vore_charmob())
 		client.prefs_vr.can_be_drop_prey = can_be_drop_prey
 	to_chat(src, span_notice("You [can_be_drop_prey ? "will now" : "will not"] be vored by other players spontaneously. NOTE: This preferences has NOT been saved, to save please use the vore panel."))
 //OV edit end

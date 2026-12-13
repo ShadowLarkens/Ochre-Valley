@@ -28,6 +28,20 @@ export function handleImportData(importString: string | string[]): DesiredData {
       return ourBellies;
     }
 
+    // DEPRECATED: a character savefile that still holds its bellies in belly_prefs
+    if (Array.isArray(parsedData.belly_prefs)) {
+      return {
+        savefile: {
+          // Belly names are left out of savefiles when still at the default
+          bellies: parsedData.belly_prefs.map((belly) => ({
+            name: 'belly',
+            ...belly,
+          })),
+          repo: 'savefile',
+        },
+      };
+    }
+
     if (parsedData.bellies && parsedData.soulcatcher) {
       const ourBellies = {
         unknown: {
@@ -49,6 +63,7 @@ export function handleImportData(importString: string | string[]): DesiredData {
             name,
             {
               bellies: Array.isArray(ourData.bellies) ? ourData.bellies : [],
+              presets: Array.isArray(ourData.presets) ? ourData.presets : [],
               soulcatcher: isValidRecord(ourData.soulcatcher)
                 ? ourData.soulcatcher
                 : {},

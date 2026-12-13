@@ -142,7 +142,7 @@
 
 /obj/belly/proc/get_liquid_overlay()
 	var/image/overlay_image
-	if(digest_mode == DM_HOLD && belly_data.item_digest_mode == IM_HOLD)
+	if(belly_data.digest_mode == DM_HOLD && belly_data.item_digest_mode == IM_HOLD)
 		overlay_image = image('icons/mob/vore_fullscreens/bubbles.dmi', "calm")
 	else
 		overlay_image = image('icons/mob/vore_fullscreens/bubbles.dmi', "bubbles")
@@ -167,3 +167,20 @@
 /obj/belly/proc/clear_preview(mob/living/living_prey)
 	living_prey.previewing_belly = null
 	living_prey.clear_fullscreen("belly")
+
+/// Forces our owner to remain aware of `thing`'s appearance for the VorePanel
+/obj/belly/proc/add_vis_contents(atom/movable/thing)
+	var/key = REF(thing)
+	if(key in contents_appearances) // may have had a recycled REF somehow, just rebuild it
+		remove_vis_contents(thing)
+
+	var/atom/movable/screen/container = owner.send_appearance_continuous(thing)
+	if(container)
+		contents_appearances[key] = container
+
+/// Whenever a thing exits, we stop tracking it.
+/obj/belly/proc/remove_vis_contents(atom/movable/thing)
+	var/key = REF(thing)
+	if(key in contents_appearances)
+		owner.remove_appearance(contents_appearances[key])
+		contents_appearances -= key

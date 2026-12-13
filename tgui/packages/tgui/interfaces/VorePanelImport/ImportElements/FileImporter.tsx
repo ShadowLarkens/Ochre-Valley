@@ -46,8 +46,8 @@ export const FileImport = (props: {
         <Stack.Item>
           <Button.File
             key={fileInputKey}
-            accept=".vrdb"
-            tooltip="Import belly data"
+            accept=".vrdb,.json"
+            tooltip="Import a belly export or an old character savefile as a preset"
             icon="file-alt"
             onSelectFiles={(files) => {
               const imported = handleImportData(files);

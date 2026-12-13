@@ -313,4 +313,10 @@
     background-color: transparent;
     text-decoration: underline;
   }
+
+  // OV Edit Start: Make Dropdown the right font size
+  .Dropdown, .Dropdown__control, .Dropdown__menu--entry {
+    font-size: var(--font-size);
+  }
+  // OV Edit End
 }

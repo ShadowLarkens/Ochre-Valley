@@ -599,6 +599,9 @@ GLOBAL_LIST_INIT(roleplay_readme, world.file2list("strings/rt/rp_prompt.txt"))
 /mob/dead/new_player/proc/transfer_character()
 	. = new_character
 	if(.)
+		// OV Edit Start - provenance: this mob was loaded from a character slot
+		new_character.loaded_by_slot = client?.prefs?.default_slot
+		// OV Edit End
 		new_character.key = key		//Manually transfer the key to log them in
 		new_character.stop_sound_channel(CHANNEL_LOBBYMUSIC)
 		var/area/joined_area = get_area(new_character.loc)

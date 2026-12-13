@@ -65,8 +65,8 @@
 		var/obj/belly/B = new /obj/belly(src)
 		vore_selected = B
 		B.belly_data.immutable = TRUE
-		B.name = "Stomach"
-		B.desc = "It appears to be rather warm and wet. Makes sense, considering it's inside \the [name]."
+		B.set_belly_name("Stomach")
+		B.set_belly_desc("It appears to be rather warm and wet. Makes sense, considering it's inside \the [name].")
 		B.belly_data.can_taste = TRUE
 		return TRUE
 
@@ -233,11 +233,26 @@
 	//Other overridden resists go here
 	return FALSE
 
+/// TRUE only when this mob is the client's currently loaded character is a living human whose name matches the
+/// loaded character, and was stamped by the lobby transfer with the slot that prefs_vr currently holds.
+/// Required to mutate client.prefs_vr.
+/mob/proc/is_vore_charmob()
+	if(!client || !client.prefs || !client.prefs_vr)
+		return FALSE
+	if(!ishuman(src))
+		return FALSE
+	if(real_name != client.prefs.real_name)
+		return FALSE
+	if(!loaded_by_slot || loaded_by_slot != client.prefs_vr.slot)
+		return FALSE
+	return TRUE
+
 //
 //	Verb for saving vore preferences to save file
 //
 /mob/proc/save_vore_prefs()
-	if(!client || !client.prefs_vr)
+	// Absolutely do not allow saving unless they pass is_vore_charmob
+	if(!is_vore_charmob())
 		return FALSE
 	if(!copy_to_prefs_vr())
 		return FALSE
@@ -264,17 +279,12 @@
 	var/datum/vore_preferences/P = client.prefs_vr
 	VORE_PREF_TRANSFER(P, src)
 
-	var/list/serialized = list()
-	for(var/obj/belly/B as anything in src.vore_organs)
-		serialized += list(B.serialize()) //Can't add a list as an object to another list in Byond. Thanks.
-
-	P.belly_prefs = serialized
 	return TRUE
 
 //
 //	Proc for applying vore preferences, given bellies
 //
-/mob/proc/copy_from_prefs_vr(var/bellies = TRUE, var/full_vorgans = FALSE) // full_vorgans var to bypass 1-belly load optimization.
+/mob/proc/copy_from_prefs_vr(bellies = TRUE)
 	if(!client || !client.prefs_vr)
 		to_chat(src,span_warning("You attempted to apply your vore prefs but somehow you're in this character without a client.prefs_vr variable. Tell a dev."))
 		return FALSE
@@ -283,24 +293,28 @@
 
 	VORE_PREF_TRANSFER(src, P)
 
-	if(bellies)
-		if(isliving(src))
-			var/mob/living/L = src
-			L.release_vore_contents(silent = TRUE)
-		QDEL_LIST(vore_organs)
-		for(var/entry in P.belly_prefs)
-			list_to_object(entry, src)
-		if(!vore_organs.len)
-			var/obj/belly/B = new /obj/belly(src)
-			vore_selected = B
-			B.belly_data.immutable = TRUE
-			B.name = "Stomach"
-			B.desc = "It appears to be rather warm and wet. Makes sense, considering it's inside \the [name]."
-			B.belly_data.can_taste = TRUE
+	if(bellies && isliving(src))
+		var/mob/living/L = src
+		L.release_vore_contents(silent = TRUE)
+		var/datum/belly_preset/preset = find_vore_preset_for_slot(P.client_ckey, P.slot)
+		if(preset)
+			preset.apply_to_mob(src)
 		else
-			vore_selected = vore_organs[1]
+			QDEL_LIST(vore_organs)
+			ensure_vore_selected() // called in apply_to_mob
 
 	return TRUE
+
+/mob/proc/ensure_vore_selected()
+	if(!vore_organs.len)
+		var/obj/belly/B = new /obj/belly(src)
+		vore_selected = B
+		B.belly_data.immutable = TRUE
+		B.set_belly_name("Stomach")
+		B.set_belly_desc("It appears to be rather warm and wet. Makes sense, considering it's inside \the [name].")
+		B.belly_data.can_taste = TRUE
+	else
+		vore_selected = vore_organs[1]
 
 /mob/proc/load_vore_prefs_from_slot()
 
@@ -762,7 +776,7 @@
 			if(spont_belly_left)
 				spont_belly_name = spont_belly_left
 	for(var/obj/belly/lookup_belly in vore_organs)
-		if(lookup_belly.name == spont_belly_name)
+		if(lookup_belly.belly_data.name == spont_belly_name)
 			return lookup_belly
 	return vore_selected
 
@@ -1149,8 +1163,8 @@
 		for(var/belly in vore_organs)
 			if(isbelly(belly))
 				var/obj/belly/B = belly
-				to_chat(src, span_info(span_bold("Belly name:") + " [B.name]"))
-				to_chat(src, span_info(span_bold("Belly desc:") + " [B.desc]"))
+				to_chat(src, span_info(span_bold("Belly name:") + " [B.belly_data.name]"))
+				to_chat(src, span_info(span_bold("Belly desc:") + " [B.belly_data.desc]"))
 				to_chat(src, span_info(span_bold("Belly absorbed desc:") + " [B.belly_data.absorbed_desc]"))
 				to_chat(src, span_info(span_bold("Vore verb:") + " [B.belly_data.vore_verb]"))
 				to_chat(src, span_info(span_bold("Struggle messages (outside):")))
@@ -1301,19 +1315,19 @@
 			switch(fill_percentage)
 				if(0 to 20)
 					if(B.belly_data.liquid_fullness1_messages)
-						message += B.get_reagent_examine_msg1()
+						message += B.get_reagent_examine_msg(B.belly_data.liquid_fullness1_messages)
 				if(20 to 40)
 					if(B.belly_data.liquid_fullness2_messages)
-						message += B.get_reagent_examine_msg2()
+						message += B.get_reagent_examine_msg(B.belly_data.liquid_fullness2_messages)
 				if(40 to 60)
 					if(B.belly_data.liquid_fullness3_messages)
-						message += B.get_reagent_examine_msg3()
+						message += B.get_reagent_examine_msg(B.belly_data.liquid_fullness3_messages)
 				if(60 to 80)
 					if(B.belly_data.liquid_fullness4_messages)
-						message += B.get_reagent_examine_msg4()
+						message += B.get_reagent_examine_msg(B.belly_data.liquid_fullness4_messages)
 				if(80 to 100)
 					if(B.belly_data.liquid_fullness5_messages)
-						message += B.get_reagent_examine_msg5()
+						message += B.get_reagent_examine_msg(B.belly_data.liquid_fullness5_messages)
 
 	return message
 

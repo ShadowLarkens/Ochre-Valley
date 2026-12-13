@@ -100,7 +100,11 @@
 	var/max_voreoverlay_alpha = 255
 	var/persistend_edit_mode = FALSE
 
+	/// DEPRECATED: bellies now live in presets. Only read to convert them, and saved back untouched as a backup
 	var/list/belly_prefs = list()
+	/// TRUE once this savefile's belly_prefs have been converted to a preset
+	var/belly_prefs_deprecated = FALSE
+
 	var/vore_taste = "nothing in particular"
 	var/vore_smell = "nothing in particular"
 
@@ -184,6 +188,10 @@
 
 	load_path(client_ckey,slot)
 
+	// Don't carry these over from the previously loaded slot into this one's savefile
+	belly_prefs = list()
+	belly_prefs_deprecated = FALSE
+
 	if(!path)
 		return FALSE //Path couldn't be set?
 	if(!fexists(path)) //Never saved before
@@ -219,7 +227,8 @@
 	allow_spontaneous_tf = json_from_file["allow_spontaneous_tf"]
 	step_mechanics_pref = json_from_file["step_mechanics_pref"]
 	pickup_pref = json_from_file["pickup_pref"]
-	belly_prefs = json_from_file["belly_prefs"]
+	belly_prefs = json_from_file["belly_prefs"] // DEPRECATED
+	belly_prefs_deprecated = json_from_file["belly_prefs_deprecated"]
 	drop_vore = json_from_file["drop_vore"]
 	slip_vore = json_from_file["slip_vore"]
 	food_vore = json_from_file["food_vore"]
@@ -310,6 +319,8 @@
 		pickup_pref = TRUE
 	if(isnull(belly_prefs))
 		belly_prefs = list()
+	if(isnull(belly_prefs_deprecated))
+		belly_prefs_deprecated = FALSE
 	if(isnull(drop_vore))
 		drop_vore = TRUE
 	if(isnull(slip_vore))
@@ -410,6 +421,38 @@
 	if(isnull(max_voreoverlay_alpha))
 		max_voreoverlay_alpha = 255
 
+	// DEPRECATED: convert legacy bellies into a preset, once
+	if(!belly_prefs_deprecated && length(belly_prefs))
+		var/datum/belly_preset/existing = find_vore_preset_for_slot(client_ckey, slot)
+		if(existing)
+			// Don't clobber what may be newer data
+			log_game("VORE SAVE: [client_ckey] slot [slot]: belly_prefs not converted, preset [existing.filename] already has this slot. Legacy data kept.")
+		else if(!migrate_belly_prefs())
+			log_game("VORE SAVE: [client_ckey] slot [slot]: FAILED to convert belly_prefs to a preset. Legacy data kept, will retry on next load.")
+			log_runtime("Loading: [path] failed to migrate belly_prefs to a preset")
+			to_chat(client, span_boldwarning("Your saved bellies for character slot [slot] could not be converted to a preset, so they have not been loaded. Your old data is still saved, and the conversion will be tried again the next time this slot is loaded. If this keeps happening, please tell an admin or developer."))
+			return FALSE
+		else
+			log_game("VORE SAVE: [client_ckey] slot [slot]: converted [length(belly_prefs)] legacy bellies to a preset. Legacy data kept.")
+			to_chat(client, span_boldnotice("Your saved bellies for character slot [slot] have been converted to a preset. You can find it on the Presets tab of the Vore Panel."))
+		belly_prefs_deprecated = TRUE
+		if(!save_vore())
+			log_game("VORE SAVE: [client_ckey] slot [slot]: could not record the belly_prefs conversion in [path].")
+
+	return TRUE
+
+/// Creates a preset targeting our slot from legacy belly_prefs data. TRUE once a preset holds the slot's bellies.
+/datum/vore_preferences/proc/migrate_belly_prefs()
+	var/datum/belly_preset/preset = new()
+	preset.load_from_data(list(
+		"name" = "Slot [slot]",
+		"slots" = list(slot),
+		"bellies" = belly_prefs,
+	))
+	preset.filename = make_vore_preset_filename(client_ckey)
+	if(!preset.write_to_disk(client_ckey))
+		return FALSE
+	client?.mob?.vorePanel?.invalidate_preset_cache()
 	return TRUE
 
 /datum/vore_preferences/proc/save_vore()
@@ -444,7 +487,8 @@
 			"allow_spontaneous_tf"	= allow_spontaneous_tf,
 			"step_mechanics_pref"	= step_mechanics_pref,
 			"pickup_pref"			= pickup_pref,
-			"belly_prefs"			= belly_prefs,
+			"belly_prefs"			= belly_prefs, // DEPRECATED
+			"belly_prefs_deprecated"	= belly_prefs_deprecated,
 			"receive_reagents"		= receive_reagents,
 			"give_reagents"			= give_reagents,
 			"apply_reagents"		= apply_reagents,
@@ -488,6 +532,7 @@
 	var/json_to_file = json_encode(settings_list)
 	if(!json_to_file)
 		log_runtime("Saving: [path] failed jsonencode")
+		log_game("VORE SAVE: [client_ckey] slot [slot]: FAILED to encode preferences, [path] not written.")
 		return FALSE
 
 	//Write it out
@@ -495,6 +540,7 @@
 
 	if(!fexists(path))
 		log_runtime("Saving: [path] failed file write")
+		log_game("VORE SAVE: [client_ckey] slot [slot]: FAILED to write preferences to [path].")
 		return FALSE
 
 	return TRUE

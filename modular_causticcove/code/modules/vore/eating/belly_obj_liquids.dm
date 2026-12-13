@@ -19,12 +19,12 @@
 				for(var/mob/living/L in touchable_atoms)
 					if(!L.apply_reagents || L.absorbed)
 						continue
-					if((L.digestable && digest_mode == DM_DIGEST))
+					if((L.digestable && belly_data.digest_mode == DM_DIGEST))
 						if(!L.permit_healbelly && belly_data.is_beneficial) // Healing reagents turned off in preferences!
 							continue
 						if(reagents.total_volume)
 							reagents.trans_to(L, affecting_amt, 1, FALSE)
-					if(L.permit_healbelly && digest_mode == DM_HEAL)
+					if(L.permit_healbelly && belly_data.digest_mode == DM_HEAL)
 						if(belly_data.is_beneficial && reagents.total_volume)
 							reagents.trans_to(L, affecting_amt, 1, FALSE)
 				for(var/obj/item/I in touchable_atoms)
@@ -90,56 +90,11 @@
 
 // Get the line that should show up in Examine message if the owner of this belly is examined.
 // Returns a string which shoul be appended to the Examine output.
-// Yes I know it doesnt look great with 5 almost identical procs in a row, I didnt have a better idea at the time - Jack
-/obj/belly/proc/get_reagent_examine_msg1()
-	if(!LAZYLEN(belly_data.fullness1_messages))
+/obj/belly/proc/get_reagent_examine_msg(list/fullness_list)
+	if(!LAZYLEN(fullness_list))
 		return ""
 	var/formatted_message
-	var/raw_message = pick(belly_data.fullness1_messages)
-
-	formatted_message = replacetext(raw_message,"%belly", get_belly_name())
-	formatted_message = replacetext(formatted_message, "%pred", owner)
-
-	return(span_red("[formatted_message]<BR>"))
-
-/obj/belly/proc/get_reagent_examine_msg2()
-	if(!LAZYLEN(belly_data.fullness2_messages))
-		return ""
-	var/formatted_message
-	var/raw_message = pick(belly_data.fullness2_messages)
-
-	formatted_message = replacetext(raw_message,"%belly", get_belly_name())
-	formatted_message = replacetext(formatted_message, "%pred", owner)
-
-	return(span_red("[formatted_message]<BR>"))
-
-/obj/belly/proc/get_reagent_examine_msg3()
-	if(!LAZYLEN(belly_data.fullness3_messages))
-		return ""
-	var/formatted_message
-	var/raw_message = pick(belly_data.fullness3_messages)
-
-	formatted_message = replacetext(raw_message,"%belly", get_belly_name())
-	formatted_message = replacetext(formatted_message, "%pred", owner)
-
-	return(span_red("[formatted_message]<BR>"))
-
-/obj/belly/proc/get_reagent_examine_msg4()
-	if(!LAZYLEN(belly_data.fullness4_messages))
-		return ""
-	var/formatted_message
-	var/raw_message = pick(belly_data.fullness4_messages)
-
-	formatted_message = replacetext(raw_message,"%belly", get_belly_name())
-	formatted_message = replacetext(formatted_message, "%pred", owner)
-
-	return(span_red("[formatted_message]<BR>"))
-
-/obj/belly/proc/get_reagent_examine_msg5()
-	if(!LAZYLEN(belly_data.fullness5_messages))
-		return ""
-	var/formatted_message
-	var/raw_message = pick(belly_data.fullness5_messages)
+	var/raw_message = pick(fullness_list)
 
 	formatted_message = replacetext(raw_message,"%belly", get_belly_name())
 	formatted_message = replacetext(formatted_message, "%pred", owner)
@@ -160,9 +115,9 @@
 	if(!length(touchable_atoms))
 		return
 
-	var/datum/digest_mode/DM = GLOB.digest_modes["[digest_mode]"]
+	var/datum/digest_mode/DM = GLOB.digest_modes["[belly_data.digest_mode]"]
 	if(!DM)
-		log_runtime("Digest mode [digest_mode] didn't exist in the digest_modes list!!")
+		log_runtime("Digest mode [belly_data.digest_mode] didn't exist in the digest_modes list!!")
 		return FALSE
 	if(DM.handle_atoms(src, touchable_atoms))
 		updateVRPanels()

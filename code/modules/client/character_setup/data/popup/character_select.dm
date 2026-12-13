@@ -1,10 +1,12 @@
+/// OV Edit Start: use a helper for this
 /datum/preferences/proc/ui_data_popup_character_select(mob/user)
-	var/list/data = list(
+	return list(
 		"slot" = default_slot,
 		"favorited_slots" = favorited_slots,
-		"slots" = null,
+		"slots" = get_all_character_slots(),
 	)
 
+/datum/preferences/proc/get_all_character_slots()
 	var/list/all_slots = list()
 	if(path)
 		var/savefile/S = new /savefile(path)
@@ -23,7 +25,6 @@
 					"topjob" = suffix,
 					"species" = species_name,
 				))
-	data["slots"] = all_slots
+	return all_slots
 
-	return data
-
+/// OV Edit End

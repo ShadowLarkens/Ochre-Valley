@@ -193,7 +193,7 @@
 	if(!digest_pain)
 		if(isbelly(loc))
 			var/obj/belly/b = loc
-			if(b.digest_mode == DM_DIGEST || b.digest_mode == DM_SELECT)
+			if(b.belly_data.digest_mode == DM_DIGEST || b.belly_data.digest_mode == DM_SELECT)
 				return FALSE
 	//Caustic Edit End
 

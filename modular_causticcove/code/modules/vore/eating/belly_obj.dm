@@ -1,17 +1,91 @@
 #define MAX_ENTRY_MESSAAGES 20
 #define ENTRY_MESSAGE_INTERVAL 1 SECONDS
 
-//
-//  Belly system 2.0, now using objects instead of datums because EH at datums.
-//	How many times have I rewritten bellies and vore now? -Aro
-//
+/// Auto-transfer whitelist/blacklist flags for creatures, label = flag
+GLOBAL_LIST_INIT(belly_autotransfer_flags_list, list("Creatures" = AT_FLAG_CREATURES, "Absorbed" = AT_FLAG_ABSORBED, "Carbon" = AT_FLAG_CARBON, "Silicon" = AT_FLAG_SILICON, "Mobs" = AT_FLAG_MOBS, "Animals" = AT_FLAG_ANIMALS, "Mice" = AT_FLAG_MICE, "Dead" = AT_FLAG_DEAD, "Digestable Creatures" = AT_FLAG_CANDIGEST, "Absorbable Creatures" = AT_FLAG_CANABSORB, "Full Health" = AT_FLAG_HEALTHY))
+/// Auto-transfer whitelist/blacklist flags for items, label = flag
+GLOBAL_LIST_INIT(belly_autotransfer_flags_list_items, list("Items" = AT_FLAG_ITEMS, "Trash" = AT_FLAG_TRASH, "Eggs" = AT_FLAG_EGGS, "Remains" = AT_FLAG_REMAINS, "Indigestible Items" = AT_FLAG_INDIGESTIBLE, "Recyclable Items" = AT_FLAG_RECYCLABLE, "Ores" = AT_FLAG_ORES, "Clothes and Bags" = AT_FLAG_CLOTHES, "Food" = AT_FLAG_FOOD))
+/// Every digest mode a belly can be set to (not to be confused with GLOB.digest_modes, the mode datums)
+GLOBAL_LIST_INIT(belly_digest_modes, list(DM_HOLD,DM_DIGEST,DM_ABSORB,DM_DRAIN,DM_SELECT,DM_UNABSORB,DM_HEAL,DM_SHRINK,DM_GROW,DM_SIZE_STEAL,DM_EGG))
+/// Digest mode addon flags, label = flag
+GLOBAL_LIST_INIT(belly_mode_flag_list, list(
+	"Numbing" = DM_FLAG_NUMBING,
+	"Stripping" = DM_FLAG_STRIPPING,
+	"Leave Remains" = DM_FLAG_LEAVEREMAINS,
+	// "Muffles" = DM_FLAG_THICKBELLY,
+	"Affect Worn Items" = DM_FLAG_AFFECTWORN,
+	// "Complete Absorb" = DM_FLAG_FORCEPSAY,
+	"Spare Prosthetics" = DM_FLAG_SPARELIMB,
+	"Slow Body Digestion" = DM_FLAG_SLOWBODY,
+	// "Muffle Items" = DM_FLAG_MUFFLEITEMS,
+	"TURBO MODE" = DM_FLAG_TURBOMODE,
+	"Absorbed Prey Can Devour" = DM_FLAG_ABSORBEDVORE,
+	"Makes Prey Wet" = DM_FLAG_WETTENS,
+	"Strip Digest" = DM_FLAG_STRIP_DIGEST,
+	"Lewd Struggles" = DM_FLAG_LEWD_STRUGGLES,
+	"Mana Drain" = DM_FLAG_MANA_DRAIN))
+/// Every item digest mode a belly can be set to
+GLOBAL_LIST_INIT(belly_item_digest_modes, list(IM_HOLD,IM_DIGEST_FOOD,IM_DIGEST,IM_DIGEST_PARALLEL,IM_SMELTING))
+/// Every drain mode a belly can be set to
+GLOBAL_LIST_INIT(belly_drainmodes, list(DR_NORMAL,DR_SLEEP,DR_FAKE,DR_WEIGHT))
+/// Liquid addon flags, label = flag
+GLOBAL_LIST_INIT(belly_reagent_mode_flag_list, list(
+	"Produce Liquids" = DM_FLAG_REAGENTSNUTRI,
+	"Digestion Liquids" = DM_FLAG_REAGENTSDIGEST,
+	"Absorption Liquids" = DM_FLAG_REAGENTSABSORB,
+	"Draining Liquids" = DM_FLAG_REAGENTSDRAIN
+	))
+/// Reagents a belly can be set to generate
+GLOBAL_LIST_INIT(belly_reagent_choices, list(
+	REAGENT_WATER,
+	REAGENT_WATER_BATH,
+	REAGENT_WATER_SALT,
+	REAGENT_WATER_HOLY,
+	REAGENT_WATER_UNHOLY,
+	REAGENT_MILK,
+	REAGENT_COFFEE,
+	REAGENT_TEA,
+	REAGENT_TEA_ROSE,
+	REAGENT_TEA_CALENDULA,
+	REAGENT_TEA_VALERIAN,
+	REAGENT_HONEY,
+	REAGENT_PARAPOISON,
+	REAGENT_SPACEDRUGS,
+	REAGENT_PURE_MANA,
+	REAGENT_JUICE_JACKBERRY,
+	REAGENT_JUICE_TOMATO,
+	REAGENT_JUICE_STRAWBERRY,
+	REAGENT_JUICE_BLACKBERRY,
+	REAGENT_JUICE_RASPBERRY,
+	REAGENT_JUICE_PEAR,
+	REAGENT_JUICE_LEMON,
+	REAGENT_JUICE_LIME,
+	REAGENT_JUICE_PLUM,
+	REAGENT_ALCOHOL_BEER,
+	REAGENT_ALCOHOL_RUM,
+	REAGENT_ALCOHOL_CIDER_APPLE,
+	REAGENT_ALCOHOL_CIDER_PEAR,
+	REAGENT_ALCOHOL_CIDER_STRAWBERRY,
+	REAGENT_ALCOHOL_BRANDY_APPLE,
+	REAGENT_ALCOHOL_BRANDY_PEAR,
+	REAGENT_ALCOHOL_BRANDY_STRAWBERRY,
+	REAGENT_ALCOHOL_BRANDY_TANGERINE,
+	REAGENT_ALCOHOL_BRANDY_PLUM,
+	REAGENT_ALCOHOL_WINE,
+	REAGENT_ALCOHOL_ALE,
+	REAGENT_WATER_DIRTY,
+	REAGENT_WATER_SEWAGE,
+	REAGENT_TAINTED_BLOOD
+))
 
-// If you change what variables are on this, then you need to update the copy() proc.
-
-//
-// Parent type of all the various "belly" varieties.
-//
-
+/// Belly system 3.0, now using objects AND datums
+/// Basically all of the actual data lives on var/datum/belly_data/belly_data, which is a wrapper class for the belly JSON
+/// It's set up like this so that we can have a separate list of "belly presets" to edit, which are just a bunch of data,
+/// and then "mob bellies" of /obj/belly that actually contain the prey and process them and do stuff with that data!
+///
+/// So you can think of it like this:
+///   /datum/belly_data -> The belly's settings
+///   /obj/belly -> live instance of the belly containing prey
 /obj/belly
 	name = "belly"							// Name of this location
 	desc = "It's a belly! You're in it!"	// Flavor text description of inside sight/sound/smells/feels.
@@ -20,95 +94,16 @@
 	var/datum/belly_data/belly_data = new()
 
 	var/tmp/list/autotransfer_queue = list()// Reserve for above things.
-	//Auto-transfer flags for whitelist
-	var/tmp/static/list/autotransfer_flags_list = list("Creatures" = AT_FLAG_CREATURES, "Absorbed" = AT_FLAG_ABSORBED, "Carbon" = AT_FLAG_CARBON, "Silicon" = AT_FLAG_SILICON, "Mobs" = AT_FLAG_MOBS, "Animals" = AT_FLAG_ANIMALS, "Mice" = AT_FLAG_MICE, "Dead" = AT_FLAG_DEAD, "Digestable Creatures" = AT_FLAG_CANDIGEST, "Absorbable Creatures" = AT_FLAG_CANABSORB, "Full Health" = AT_FLAG_HEALTHY)
-	var/tmp/static/list/autotransfer_flags_list_items = list("Items" = AT_FLAG_ITEMS, "Trash" = AT_FLAG_TRASH, "Eggs" = AT_FLAG_EGGS, "Remains" = AT_FLAG_REMAINS, "Indigestible Items" = AT_FLAG_INDIGESTIBLE, "Recyclable Items" = AT_FLAG_RECYCLABLE, "Ores" = AT_FLAG_ORES, "Clothes and Bags" = AT_FLAG_CLOTHES, "Food" = AT_FLAG_FOOD)
-	//I don't think we've ever altered these lists. making them static until someone actually overrides them somewhere.
-	//Actual full digest modes
-	var/tmp/static/list/digest_modes = list(DM_HOLD,DM_DIGEST,DM_ABSORB,DM_DRAIN,DM_SELECT,DM_UNABSORB,DM_HEAL,DM_SHRINK,DM_GROW,DM_SIZE_STEAL,DM_EGG)
-	//Digest mode addon flags
-	var/tmp/static/list/mode_flag_list = list(
-		"Numbing" = DM_FLAG_NUMBING,
-		"Stripping" = DM_FLAG_STRIPPING,
-		"Leave Remains" = DM_FLAG_LEAVEREMAINS,
-		// "Muffles" = DM_FLAG_THICKBELLY,
-		"Affect Worn Items" = DM_FLAG_AFFECTWORN,
-		// "Complete Absorb" = DM_FLAG_FORCEPSAY,
-		"Spare Prosthetics" = DM_FLAG_SPARELIMB,
-		"Slow Body Digestion" = DM_FLAG_SLOWBODY,
-		// "Muffle Items" = DM_FLAG_MUFFLEITEMS,
-		"TURBO MODE" = DM_FLAG_TURBOMODE,
-		"Absorbed Prey Can Devour" = DM_FLAG_ABSORBEDVORE,
-		"Makes Prey Wet" = DM_FLAG_WETTENS,
-		"Strip Digest" = DM_FLAG_STRIP_DIGEST,
-		"Lewd Struggles" = DM_FLAG_LEWD_STRUGGLES,
-		"Mana Drain" = DM_FLAG_MANA_DRAIN)
-	//Item related modes
-	var/tmp/static/list/item_digest_modes = list(IM_HOLD,IM_DIGEST_FOOD,IM_DIGEST,IM_DIGEST_PARALLEL,IM_SMELTING)
-	//drain modes
-	var/tmp/static/list/drainmodes = list(DR_NORMAL,DR_SLEEP,DR_FAKE,DR_WEIGHT)
 
 	var/tmp/mob/living/owner					// The mob whose belly this is.
-	var/tmp/digest_mode = DM_HOLD				// Current mode the belly is set to from digest_modes (+transform_modes if human)
 	var/tmp/list/items_preserved = list()		// Stuff that wont digest so we shouldn't process it again.
 	var/tmp/recent_sound = FALSE				// Prevent audio spam
-	var/tmp/drainmode = DR_NORMAL				// Simply drains the prey then does nothing.
 	var/tmp/digested_prey_count = 0				// Amount of prey that have been digested
-
-	var/tmp/static/list/reagent_mode_flag_list= list(
-		"Produce Liquids" = DM_FLAG_REAGENTSNUTRI,
-		"Digestion Liquids" = DM_FLAG_REAGENTSDIGEST,
-		"Absorption Liquids" = DM_FLAG_REAGENTSABSORB,
-		"Draining Liquids" = DM_FLAG_REAGENTSDRAIN
-		)
-
-	var/tmp/reagent_chosen = REAGENT_WATER				// variable for switch to figure out what to set variables when a certain reagent is selected
-	var/tmp/static/list/reagent_choices = list(		// List of reagents people can choose
-		REAGENT_WATER,
-		REAGENT_WATER_BATH,
-		REAGENT_WATER_SALT,
-		REAGENT_WATER_HOLY,
-		REAGENT_WATER_UNHOLY,
-		REAGENT_MILK,
-		REAGENT_COFFEE,
-		REAGENT_TEA,
-		REAGENT_TEA_ROSE,
-		REAGENT_TEA_CALENDULA,
-		REAGENT_TEA_VALERIAN,
-		REAGENT_HONEY,
-		REAGENT_PARAPOISON,
-		REAGENT_SPACEDRUGS,
-		REAGENT_PURE_MANA,
-		REAGENT_JUICE_JACKBERRY,
-		REAGENT_JUICE_TOMATO,
-		REAGENT_JUICE_STRAWBERRY,
-		REAGENT_JUICE_BLACKBERRY,
-		REAGENT_JUICE_RASPBERRY,
-		REAGENT_JUICE_PEAR,
-		REAGENT_JUICE_LEMON,
-		REAGENT_JUICE_LIME,
-		REAGENT_JUICE_PLUM,
-		REAGENT_ALCOHOL_BEER,
-		REAGENT_ALCOHOL_RUM,
-		REAGENT_ALCOHOL_CIDER_APPLE,
-		REAGENT_ALCOHOL_CIDER_PEAR,
-		REAGENT_ALCOHOL_CIDER_STRAWBERRY,
-		REAGENT_ALCOHOL_BRANDY_APPLE,
-		REAGENT_ALCOHOL_BRANDY_PEAR,
-		REAGENT_ALCOHOL_BRANDY_STRAWBERRY,
-		REAGENT_ALCOHOL_BRANDY_TANGERINE,
-		REAGENT_ALCOHOL_BRANDY_PLUM,
-		REAGENT_ALCOHOL_WINE,
-		REAGENT_ALCOHOL_ALE,
-		REAGENT_WATER_DIRTY,
-		REAGENT_WATER_SEWAGE,
-		REAGENT_TAINTED_BLOOD
-	)
 
 	var/tmp/list/belly_surrounding = list()		// A list of living mobs surrounded by this belly, including inside containers, food, on mobs, etc. Exclusing inside other bellies.
 
 	// List of vis contents holders for our contents
-	var/tmp/alist/contents_appearances = alist()
+	var/alist/contents_appearances = alist()
 
 /obj/belly/Initialize(mapload)
 	. = ..()
@@ -123,6 +118,22 @@
 				START_PROCESSING(SSbellies, src)
 
 	create_reagents(300)	// So we can have some liquids in bellies
+	sync_from_belly_data()
+
+/// belly_data is the source of truth for name/desc; the atom vars are kept as a mirror because BYOND
+/// itself reads them ("[belly]", \the, examine, etc). Call this after changing belly_data.name/desc,
+/// or use set_belly_name()/set_belly_desc().
+/obj/belly/proc/sync_from_belly_data()
+	name = belly_data.name
+	desc = belly_data.desc
+
+/obj/belly/proc/set_belly_name(new_name)
+	belly_data.name = new_name
+	sync_from_belly_data()
+
+/obj/belly/proc/set_belly_desc(new_desc)
+	belly_data.desc = new_desc
+	sync_from_belly_data()
 
 /obj/belly/Destroy()
 	if(belly_data.mode_flags & DM_FLAG_TURBOMODE)
@@ -151,6 +162,7 @@
 	if(!owner)
 		thing.forceMove(get_turf(src))
 		return
+	add_vis_contents(thing)
 	thing.enter_belly(src) // Atom movable proc, does nothing by default. Overridden in children for special behavior.
 	if(owner && istype(owner.loc,/turf/open) && !belly_data.cycle_sloshed && reagents.total_volume > 0)
 		var/S = pick(GLOB.slosh)
@@ -159,9 +171,9 @@
 			belly_data.cycle_sloshed = TRUE
 	thing.belly_cycles = 0 //reset cycle count
 	if(istype(thing, /mob/dead/observer)) //Ports CHOMPStation PR#3072
-		if(desc) //Ports CHOMPStation PR#4772
+		if(belly_data.desc) //Ports CHOMPStation PR#4772
 			//Allow ghosts see where they are if they're still getting squished along inside.
-			to_chat(thing, span_notice(span_bold("[belly_format_string(desc, thing)]")))
+			to_chat(thing, span_notice(span_bold("[belly_format_string(belly_data.desc, thing)]")))
 
 	if(OldLoc in contents)
 		return //Someone dropping something (or being stripdigested)
@@ -175,7 +187,7 @@
 				belly_data.last_transfer_log = world.time
 				belly_data.entrance_log_count = 0
 			if(world.time >= belly_data.next_transfer_log)
-				to_chat(owner,span_notice("[thing] slides into your [lowertext(name)]."))
+				to_chat(owner,span_notice("[thing] slides into your [lowertext(belly_data.name)]."))
 				belly_data.entrance_log_count++
 				if(belly_data.entrance_log_count >= MAX_ENTRY_MESSAAGES)
 					belly_data.next_transfer_log = world.time + ENTRY_MESSAGE_INTERVAL
@@ -212,8 +224,8 @@
 		var/raw_desc //Let's use this to avoid needing to write the reformat code twice
 		if(belly_data.absorbed_desc && living_mob.absorbed)
 			raw_desc = belly_data.absorbed_desc
-		else if(desc)
-			raw_desc = desc
+		else if(belly_data.desc)
+			raw_desc = belly_data.desc
 
 		//Was there a description text? If so, it's time to format it!
 		if(raw_desc)
@@ -230,7 +242,7 @@
 		//if(living_mob.ai_holder)
 		//	living_mob.ai_holder.go_sleep()
 		if(reagents.total_volume >= 5)
-			if(digest_mode == DM_DIGEST && living_mob.digestable)
+			if(belly_data.digest_mode == DM_DIGEST && living_mob.digestable)
 				reagents.trans_to(thing, reagents.total_volume * 0.1, 1 / max(LAZYLEN(contents), 1), FALSE)
 			to_chat(living_mob, span_warning(span_bold("You splash into a pool of [belly_data.reagent_name]!")))
 
@@ -239,6 +251,7 @@
 	. = ..()
 	if(QDELETED(owner))
 		return
+	remove_vis_contents(thing)
 	thing.exit_belly(src) // atom movable proc, does nothing by default. Overridden in children for special behavior.
 	if(isbelly(thing.loc))
 		return
@@ -317,7 +330,7 @@
 
 	//Print notifications/sound if necessary
 	if(!silent && count)
-		owner.visible_message(span_notice(span_green(span_bold("[owner] [belly_data.release_verb] everything from their [lowertext(name)]!"))), vision_distance = privacy_range)
+		owner.visible_message(span_notice(span_green(span_bold("[owner] [belly_data.release_verb] everything from their [lowertext(belly_data.name)]!"))), vision_distance = privacy_range)
 		var/soundfile
 		if(!belly_data.fancy_vore)
 			soundfile = GLOB.classic_release_sounds[belly_data.release_sound]
@@ -398,7 +411,7 @@
 		if(isitem(M))
 			owner.visible_message(span_notice(span_green(span_bold(belly_format_string(belly_data.trash_eater_out, M, item=M)))), vision_distance = privacy_range ) //double dip. prey = item, item = prey. sanity check in case they use %prey in the message.
 		else
-			owner.visible_message(span_notice(span_green(span_bold("[owner] [belly_data.release_verb] [M] from their [lowertext(name)]!"))), vision_distance = privacy_range )
+			owner.visible_message(span_notice(span_green(span_bold("[owner] [belly_data.release_verb] [M] from their [lowertext(belly_data.name)]!"))), vision_distance = privacy_range )
 		var/soundfile
 		if(!belly_data.fancy_vore)
 			soundfile = GLOB.classic_release_sounds[belly_data.release_sound]
@@ -456,7 +469,7 @@
 // Indigestable items are removed, and M is deleted.
 /obj/belly/proc/digestion_death(mob/living/M)
 	digested_prey_count++
-	log_attack("[key_name(owner)] digested [key_name(M)] in [lowertext(name)]") // OV Edit: JSON Logging
+	log_attack("[key_name(owner)] digested [key_name(M)] in [lowertext(belly_data.name)]") // OV Edit: JSON Logging
 
 	// If digested prey is also a pred... anyone inside their bellies gets moved up.
 	if(is_vore_predator(M))
@@ -579,11 +592,11 @@
 	if(belly_data.transferlocation_absorb)
 		var/obj/belly/dest_belly
 		for(var/obj/belly/B as anything in owner.vore_organs)
-			if(B.name == belly_data.transferlocation_absorb)
+			if(B.belly_data.name == belly_data.transferlocation_absorb)
 				dest_belly = B
 				break
 		if(!dest_belly)
-			to_chat(owner, span_warning("Something went wrong with your belly transfer settings. Your <b>[lowertext(name)]</b> has had its transfer location cleared as a precaution."))
+			to_chat(owner, span_warning("Something went wrong with your belly transfer settings. Your <b>[lowertext(belly_data.name)]</b> has had its transfer location cleared as a precaution."))
 			belly_data.transferlocation_absorb = null
 			return
 
@@ -596,8 +609,8 @@
 	to_chat(M, span_notice(belly_format_string(belly_data.unabsorb_messages_prey, M, use_absorbed_count = TRUE)))
 	to_chat(owner, span_notice(belly_format_string(belly_data.unabsorb_messages_owner, M, use_absorbed_count = TRUE)))
 
-	if(desc)
-		to_chat(M, span_notice(span_bold("[belly_format_string(desc, M)]")))
+	if(belly_data.desc)
+		to_chat(M, span_notice(span_bold("[belly_format_string(belly_data.desc, M)]")))
 
 	//Update owner
 	owner.updateVRPanel()
@@ -682,9 +695,9 @@
 	var/list/secondary_locations = belly_data.autotransferextralocation_secondary.Copy()
 	secondary_locations += belly_data.autotransferlocation_secondary
 	for(var/obj/belly/B in owner.vore_organs)
-		if(B.name in primary_locations)
+		if(B.belly_data.name in primary_locations)
 			primary_bellies += B
-		if(B.name in secondary_locations)
+		if(B.belly_data.name in secondary_locations)
 			secondary_bellies += B
 
 	if(!length(primary_bellies) && !length(secondary_bellies))
@@ -715,8 +728,8 @@
 	if(ismob(prey))
 		var/autotransfer_owner_message
 		var/autotransfer_prey_message
-		var/dest_belly_name = dest_belly.name
-		if(dest_belly.name == belly_data.autotransferlocation)
+		var/dest_belly_name = dest_belly.belly_data.name
+		if(dest_belly.belly_data.name == belly_data.autotransferlocation)
 			autotransfer_owner_message = span_warning(belly_format_string(belly_data.primary_autotransfer_messages_owner, prey, dest = dest_belly_name))
 			autotransfer_prey_message = span_warning(belly_format_string(belly_data.primary_autotransfer_messages_prey, prey, dest = dest_belly_name))
 		else
@@ -733,105 +746,105 @@
 //Autotransfer filter
 /obj/belly/proc/autotransfer_filter(var/atom/movable/prey, var/whitelist, var/blacklist)
 	if(ismob(prey))
-		if(blacklist & autotransfer_flags_list["Absorbed"])
+		if(blacklist & GLOB.belly_autotransfer_flags_list["Absorbed"])
 			if(isliving(prey))
 				var/mob/living/L = prey
 				if(L.absorbed) return FALSE
 		if(blacklist != 2) // Default is 2 for Absorbed, if it's not 2, check everything else
-			if(blacklist & autotransfer_flags_list["Creatures"])
+			if(blacklist & GLOB.belly_autotransfer_flags_list["Creatures"])
 				if(isliving(prey)) return FALSE
-			if(blacklist & autotransfer_flags_list["Carbon"])
+			if(blacklist & GLOB.belly_autotransfer_flags_list["Carbon"])
 				if(iscarbon(prey)) return FALSE
-			if(blacklist & autotransfer_flags_list["Mobs"])
+			if(blacklist & GLOB.belly_autotransfer_flags_list["Mobs"])
 				if(istype(prey, /mob/living/simple_animal)) return FALSE
-			if(blacklist & autotransfer_flags_list["Mice"])
+			if(blacklist & GLOB.belly_autotransfer_flags_list["Mice"])
 				if(ismouse(prey)) return FALSE
-			if(blacklist & autotransfer_flags_list["Dead"])
+			if(blacklist & GLOB.belly_autotransfer_flags_list["Dead"])
 				if(isliving(prey))
 					var/mob/living/L = prey
 					if(L.stat == DEAD) return FALSE
-			if(blacklist & autotransfer_flags_list["Digestable Creatures"])
+			if(blacklist & GLOB.belly_autotransfer_flags_list["Digestable Creatures"])
 				if(isliving(prey))
 					var/mob/living/L = prey
 					if(L.digestable) return FALSE
-			if(blacklist & autotransfer_flags_list["Absorbable Creatures"])
+			if(blacklist & GLOB.belly_autotransfer_flags_list["Absorbable Creatures"])
 				if(isliving(prey))
 					var/mob/living/L = prey
 					if(L.absorbable) return FALSE
-			if(blacklist & autotransfer_flags_list["Full Health"])
+			if(blacklist & GLOB.belly_autotransfer_flags_list["Full Health"])
 				if(isliving(prey))
 					var/mob/living/L = prey
 					if((L.getOxyLoss() + L.getToxLoss() + L.getFireLoss() + L.getBruteLoss() + L.getCloneLoss()) == 0) return FALSE
 		if(whitelist == 0) return TRUE
-		if(whitelist & autotransfer_flags_list["Creatures"])
+		if(whitelist & GLOB.belly_autotransfer_flags_list["Creatures"])
 			if(isliving(prey)) return TRUE
-		if(whitelist & autotransfer_flags_list["Absorbed"])
+		if(whitelist & GLOB.belly_autotransfer_flags_list["Absorbed"])
 			if(isliving(prey))
 				var/mob/living/L = prey
 				if(L.absorbed) return TRUE
-		if(whitelist & autotransfer_flags_list["Carbon"])
+		if(whitelist & GLOB.belly_autotransfer_flags_list["Carbon"])
 			if(iscarbon(prey)) return TRUE
-		if(whitelist & autotransfer_flags_list["Mobs"])
+		if(whitelist & GLOB.belly_autotransfer_flags_list["Mobs"])
 			if(istype(prey, /mob/living/simple_animal)) return TRUE
-		if(whitelist & autotransfer_flags_list["Mice"])
+		if(whitelist & GLOB.belly_autotransfer_flags_list["Mice"])
 			if(ismouse(prey)) return TRUE
-		if(whitelist & autotransfer_flags_list["Dead"])
+		if(whitelist & GLOB.belly_autotransfer_flags_list["Dead"])
 			if(isliving(prey))
 				var/mob/living/L = prey
 				if(L.stat == DEAD) return TRUE
-		if(whitelist & autotransfer_flags_list["Digestable Creatures"])
+		if(whitelist & GLOB.belly_autotransfer_flags_list["Digestable Creatures"])
 			if(isliving(prey))
 				var/mob/living/L = prey
 				if(L.digestable) return TRUE
-		if(whitelist & autotransfer_flags_list["Absorbable Creatures"])
+		if(whitelist & GLOB.belly_autotransfer_flags_list["Absorbable Creatures"])
 			if(isliving(prey))
 				var/mob/living/L = prey
 				if(L.absorbable) return TRUE
-		if(whitelist & autotransfer_flags_list["Full Health"])
+		if(whitelist & GLOB.belly_autotransfer_flags_list["Full Health"])
 			if(isliving(prey))
 				var/mob/living/L = prey
 				if((L.getOxyLoss() + L.getToxLoss() + L.getFireLoss() + L.getBruteLoss() + L.getCloneLoss()) == 0) return TRUE
 	else
-		if(blacklist & autotransfer_flags_list_items["Items"])
+		if(blacklist & GLOB.belly_autotransfer_flags_list_items["Items"])
 			if(isitem(prey)) return FALSE
-		if(blacklist & autotransfer_flags_list_items["Trash"])
+		if(blacklist & GLOB.belly_autotransfer_flags_list_items["Trash"])
 			if(istype(prey, /obj/item/trash)) return FALSE
-		if(blacklist & autotransfer_flags_list_items["Eggs"])
+		if(blacklist & GLOB.belly_autotransfer_flags_list_items["Eggs"])
 			if(istype(prey, /obj/item/vore_egg)) return FALSE
-		/*if(blacklist & autotransfer_flags_list_items["Remains"])
+		/*if(blacklist & GLOB.belly_autotransfer_flags_list_items["Remains"])
 			if(istype(prey, /obj/item/digestion_remains)) return FALSE*/
-		if(blacklist & autotransfer_flags_list_items["Indigestible Items"])
+		if(blacklist & GLOB.belly_autotransfer_flags_list_items["Indigestible Items"])
 			if(prey in items_preserved) return FALSE
-		/*if(blacklist & autotransfer_flags_list_items["Recyclable Items"])
+		/*if(blacklist & GLOB.belly_autotransfer_flags_list_items["Recyclable Items"])
 			if(isitem(prey))
 				var/obj/item/I = prey
 				if(I.matter) return FALSE*/
-		if(blacklist & autotransfer_flags_list_items["Ores"])
+		if(blacklist & GLOB.belly_autotransfer_flags_list_items["Ores"])
 			if(istype(prey, /obj/item/rogueore)) return FALSE
-		if(blacklist & autotransfer_flags_list_items["Clothes and Bags"])
+		if(blacklist & GLOB.belly_autotransfer_flags_list_items["Clothes and Bags"])
 			if(istype(prey, /obj/item/clothing) || istype(prey, /obj/item/storage)) return FALSE
-		if(blacklist & autotransfer_flags_list_items["Food"])
+		if(blacklist & GLOB.belly_autotransfer_flags_list_items["Food"])
 			if(istype(prey, /obj/item/reagent_containers/food)) return FALSE
 		if(whitelist == 0) return TRUE
-		if(whitelist & autotransfer_flags_list_items["Items"])
+		if(whitelist & GLOB.belly_autotransfer_flags_list_items["Items"])
 			if(isitem(prey)) return TRUE
-		if(whitelist & autotransfer_flags_list_items["Trash"])
+		if(whitelist & GLOB.belly_autotransfer_flags_list_items["Trash"])
 			if(istype(prey, /obj/item/trash)) return TRUE
-		if(whitelist & autotransfer_flags_list_items["Eggs"])
+		if(whitelist & GLOB.belly_autotransfer_flags_list_items["Eggs"])
 			if(istype(prey, /obj/item/vore_egg)) return TRUE
-		/*if(whitelist & autotransfer_flags_list_items["Remains"])
+		/*if(whitelist & GLOB.belly_autotransfer_flags_list_items["Remains"])
 			if(istype(prey, /obj/item/digestion_remains)) return TRUE*/
-		if(whitelist & autotransfer_flags_list_items["Indigestible Items"])
+		if(whitelist & GLOB.belly_autotransfer_flags_list_items["Indigestible Items"])
 			if(prey in items_preserved) return TRUE
-		/*if(whitelist & autotransfer_flags_list_items["Recyclable Items"])
+		/*if(whitelist & GLOB.belly_autotransfer_flags_list_items["Recyclable Items"])
 			if(isitem(prey))
 				var/obj/item/I = prey
 				if(I.matter) return TRUE*/
-		if(whitelist & autotransfer_flags_list_items["Ores"])
+		if(whitelist & GLOB.belly_autotransfer_flags_list_items["Ores"])
 			if(istype(prey, /obj/item/rogueore)) return TRUE
-		if(whitelist & autotransfer_flags_list_items["Clothes and Bags"])
+		if(whitelist & GLOB.belly_autotransfer_flags_list_items["Clothes and Bags"])
 			if(istype(prey, /obj/item/clothing) || istype(prey, /obj/item/storage)) return TRUE
-		if(whitelist & autotransfer_flags_list_items["Food"])
+		if(whitelist & GLOB.belly_autotransfer_flags_list_items["Food"])
 			if(istype(prey, /obj/item/reagent_containers/food)) return TRUE
 	return FALSE
 
@@ -841,11 +854,7 @@
 	var/obj/belly/dupe = new /obj/belly(new_owner)
 
 	dupe.belly_data = belly_data.clone()
-
-	//// Non-object variables
-	dupe.name = name
-	dupe.desc = desc
-	dupe.reagent_chosen = reagent_chosen
+	dupe.sync_from_belly_data()
 
 	return dupe
 
@@ -961,10 +970,10 @@
 		. += AM
 
 /obj/belly/proc/get_belly_name(original)
-	var/display_name = ""
+	var/display_name = belly_data.display_name
 	if(original)
-		return display_name ? display_name : name
-	return display_name ? lowertext(display_name) : lowertext(name)
+		return display_name ? display_name : belly_data.name
+	return display_name ? lowertext(display_name) : lowertext(belly_data.name)
 
 /obj/belly/proc/toggle_displayed_message_flags(flags_to_set)
 	belly_data.displayed_message_flags ^= flags_to_set

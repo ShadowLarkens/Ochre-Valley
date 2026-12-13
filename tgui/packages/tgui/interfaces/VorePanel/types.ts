@@ -1,9 +1,18 @@
 import type { ReactNode } from 'react';
 import type { BooleanLike } from 'tgui-core/react';
 
+export enum VoreActiveTab {
+  Home = 0,
+  MobBellies = 1,
+  Prey = 2,
+  Presets = 3,
+}
+
 export type Data = {
-  vore_words: Record<string, string[]>;
   unsaved_changes: BooleanLike;
+  active_preset_unsaved: BooleanLike;
+  can_manage_bellies: BooleanLike;
+  is_vore_charmob: BooleanLike;
   inside: InsideData;
   show_pictures: BooleanLike;
   icon_overflow: BooleanLike;
@@ -14,16 +23,34 @@ export type Data = {
   presets: string;
   host_mobtype: HostMob | null;
   our_bellies?: BellyData[] | null;
-  min_belly_name: number;
-  max_belly_name: number;
-  max_egg_cycles: number;
   selected?: SelectedData | null;
   prefs?: PrefData | null;
   soulcatcher?: SoulcatcherData | null;
   abilities?: Abilities | null;
   active_vore_tab?: number;
   general_pref_data?: GeneralPrefData | null;
-} & PartialData;
+  belly_presets?: BellyPresetEntry[] | null;
+  active_preset?: ActivePresetData | null;
+} & AutomaticData &
+  ConstantData;
+
+/** One preset file on disk, from get_available_presets() */
+export type BellyPresetEntry = {
+  name: string;
+  icon: string;
+  filename: string;
+};
+
+/** The loaded preset, from get_active_preset_data() */
+export type ActivePresetData = {
+  name: string;
+  icon: string;
+  filename: string;
+  slots: { id: number; name: string }[];
+  bellies: BellyData[];
+  /** Edits not yet written to disk with preset_save */
+  unsaved: BooleanLike;
+};
 
 export type Abilities = {
   nutrition: number;
@@ -59,10 +86,15 @@ export type BellyData = {
   name: string;
   display_name: string;
   ref: string;
+  active?: BooleanLike;
   selected?: BooleanLike;
   digest_mode?: string;
   contents?: number;
-  prevent_saving?: BooleanLike;
+  interactions?: {
+    interactions: NewInteractionData;
+    autotransfer: NewAutotransferData;
+    graph_pos: [number, number];
+  } | null;
 };
 
 export type BellyModeData = {
@@ -173,30 +205,11 @@ export type BellyVisualData = {
   belly_fullscreen_alpha: number;
   possible_fullscreens: string[];
   disable_hud: BooleanLike;
-  vore_sprite_flags: CheckBoxEntry[];
   affects_voresprite: BooleanLike;
   absorbed_voresprite: BooleanLike;
-  absorbed_multiplier: number;
-  liquid_voresprite: BooleanLike;
-  liquid_multiplier: number;
-  item_voresprite: BooleanLike;
-  item_multiplier: number;
-  health_voresprite: number;
-  resist_animation: BooleanLike;
-  voresprite_size_factor: number;
-  belly_sprite_to_affect: string;
-  belly_sprite_options: string[] | null;
-  undergarment_chosen: string;
-  undergarment_if_none: string;
-  undergarment_options: string[];
-  undergarment_options_if_none: string[];
-  undergarment_color: string;
-  tail_option_shown: BooleanLike;
-  tail_to_change_to: BooleanLike | string;
-  tail_sprite_options: string[];
-  mob_belly_controls: SiliconeBellyControls;
 };
 
+// TODO: kill
 export type BellyInteractionData = {
   escapable: number;
   interacts: interactData;
@@ -220,12 +233,6 @@ export type BellyLiquidData = {
   liq_interacts: LiqInteractData;
 };
 
-export type SiliconeBellyControls = {
-  silicon_belly_overlay_preference: string;
-  belly_sprite_option_shown: BooleanLike;
-  belly_sprite_to_affect: string;
-};
-
 export type SelectedData = {
   belly_name: string;
   display_name: string;
@@ -240,6 +247,20 @@ export type SelectedData = {
   belly_liquid_data?: BellyLiquidData;
 };
 
+export type NewInteractionData = {
+  escapable: number;
+  escapechance: number;
+  escapechance_absorbed: number;
+  escapetime: number;
+  transferchance: number;
+  transferlocation: string;
+  transferchance_secondary: number;
+  transferlocation_secondary: string;
+  absorbchance: number;
+  digestchance: number;
+  belchchance: number;
+};
+
 export type interactData = {
   escapechance: number;
   escapechance_absorbed: number;
@@ -251,6 +272,15 @@ export type interactData = {
   absorbchance: number;
   digestchance: number;
   belchchance: number;
+};
+
+export type NewAutotransferData = {
+  autotransfer_enabled: BooleanLike;
+  autotransferwait: number;
+  autotransfer_min_amount: number;
+  autotransfer_max_amount: number;
+  primary_transfer: AutoTransferOption;
+  secondary_transfer: AutoTransferOption;
 };
 
 export type AutotransferData = {
@@ -306,64 +336,7 @@ export type LiqInteractData = {
   current_reagents: BellyReagent[];
 };
 
-export type PrefData = {
-  digestable: BooleanLike;
-  devourable: BooleanLike;
-  resizable: BooleanLike;
-  feeding: BooleanLike;
-  absorbable: BooleanLike;
-  digest_leave_remains: BooleanLike;
-  allowmobvore: BooleanLike;
-  allowtemp: BooleanLike;
-  permit_healbelly: BooleanLike;
-  show_vore_fx: BooleanLike;
-  can_be_drop_prey: BooleanLike;
-  can_be_drop_pred: BooleanLike;
-  can_be_afk_prey: BooleanLike;
-  can_be_afk_pred: BooleanLike;
-  latejoin_vore: BooleanLike;
-  latejoin_prey: BooleanLike;
-  no_spawnpred_warning: BooleanLike;
-  no_spawnprey_warning: BooleanLike;
-  no_spawnpred_warning_time: number;
-  no_spawnprey_warning_time: number;
-  no_spawnpred_warning_save: BooleanLike;
-  no_spawnprey_warning_save: BooleanLike;
-  allow_spontaneous_tf: BooleanLike;
-  step_mechanics_active: BooleanLike;
-  pickup_mechanics_active: BooleanLike;
-  strip_mechanics_active: BooleanLike;
-  contaminate_worn_items: BooleanLike;
-  noisy: BooleanLike;
-  liq_rec: BooleanLike;
-  liq_giv: BooleanLike;
-  liq_apply: BooleanLike;
-  consume_liquid_belly: BooleanLike;
-  autotransferable: BooleanLike;
-  noisy_full: BooleanLike;
-  dropdown_preferences: DropdownPrefernces;
-  allow_mind_transfer: BooleanLike;
-  drop_vore: BooleanLike;
-  slip_vore: BooleanLike;
-  stumble_vore: BooleanLike;
-  throw_vore: BooleanLike;
-  phase_vore: BooleanLike;
-  food_vore: BooleanLike;
-  digest_pain: BooleanLike;
-  eating_privacy_global: BooleanLike;
-  vore_death_privacy: BooleanLike;
-  allow_mimicry: BooleanLike;
-  soulcatcher_allow_capture: BooleanLike;
-  soulcatcher_allow_transfer: BooleanLike;
-  soulcatcher_allow_deletion: BooleanLike;
-  soulcatcher_allow_takeover: BooleanLike;
-  max_voreoverlay_alpha: number;
-};
-
-export type DropdownPrefernces = {
-  strip_active: number;
-  selective_active: string;
-};
+export type PrefData = Record<string, number | string>;
 
 export type ScMessageData = {
   sc_subtab: string;
@@ -435,55 +408,6 @@ export type AestMessageData = {
   button_label?: string;
   button_tooltip?: string;
 };
-
-export type LocalPrefs = {
-  digestion: PreferenceData;
-  absorbable: PreferenceData;
-  devour: PreferenceData;
-  mobvore: PreferenceData;
-  temperature: PreferenceData;
-  feed: PreferenceData;
-  healbelly: PreferenceData;
-  dropnom_prey: PreferenceData;
-  dropnom_pred: PreferenceData;
-  afk_prey: PreferenceData;
-  afk_pred: PreferenceData;
-  toggle_drop_vore: PreferenceData;
-  toggle_slip_vore: PreferenceData;
-  toggle_stumble_vore: PreferenceData;
-  toggle_throw_vore: PreferenceData;
-  toggle_phase_vore: PreferenceData;
-  toggle_food_vore: PreferenceData;
-  toggle_digest_pain: PreferenceData;
-  spawnbelly: PreferenceData;
-  spawnprey: PreferenceData;
-  noisy: PreferenceData;
-  noisy_full: PreferenceData;
-  resize: PreferenceData;
-  steppref: PreferenceData;
-  vore_fx: PreferenceData;
-  remains: PreferenceData;
-  pickuppref: PreferenceData;
-  spontaneous_tf: PreferenceData;
-  mind_transfer: PreferenceData;
-  strippref: PreferenceData;
-  contaminatepref: PreferenceData;
-  eating_privacy_global: PreferenceData;
-  vore_death_privacy: PreferenceData;
-  allow_mimicry: PreferenceData;
-  autotransferable: PreferenceData;
-  liquid_receive: PreferenceData;
-  liquid_give: PreferenceData;
-  liquid_apply: PreferenceData;
-  toggle_consume_liquid_belly: PreferenceData;
-  no_spawnpred_warning: PreferenceData;
-  no_spawnprey_warning: PreferenceData;
-  soulcatcher: PreferenceData;
-  soulcatcher_transfer: PreferenceData;
-  soulcatcher_takeover: PreferenceData;
-  soulcatcher_delete: PreferenceData;
-};
-
 export type PreferenceData = {
   action: string;
   test: BooleanLike;
@@ -532,8 +456,22 @@ export type PreferenceDropdown = {
 };
 
 /**
- * Data that is sent in partial chunks from `send_partial_ui_data`
+ * Data that is only sent once
  */
-export type PartialData = {
-  partial_selected_egg_cycles: number;
+export type ConstantData = {
+  vore_words: Record<string, string[]>;
+  min_belly_name: number;
+  max_belly_name: number;
+  max_egg_cycles: number;
 };
+
+type PartialOrNull<T> = {
+  [K in keyof T]?: T[K] | null;
+};
+
+/**
+ * Data that is sent automatically every SSprocessing tick by automatic_ui_data
+ */
+export type AutomaticData = PartialOrNull<{
+  selected_egg_cycles: number;
+}>;

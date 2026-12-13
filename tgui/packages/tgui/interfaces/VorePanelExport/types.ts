@@ -4,8 +4,15 @@ export type Data = {
   db_version: string;
   db_repo: string;
   mob_name: string;
-  bellies?: Belly[];
+  presets?: Preset[];
   soulcatcher?: Soulcatcher;
+};
+
+export type Preset = {
+  name: string;
+  icon: string;
+  slots: number[];
+  bellies: Belly[];
 };
 
 export type Belly = {
@@ -17,7 +24,6 @@ export type Belly = {
   absorbed_desc: string;
   vore_verb: string;
   release_verb: string;
-  prevent_saving: BooleanLike;
 
   // Controls
   mode: string;
@@ -123,19 +129,6 @@ export type Belly = {
   release_sound: string;
   sound_volume: number;
   noise_freq: number;
-
-  // Visuals
-  affects_vore_sprites: BooleanLike;
-  count_absorbed_prey_for_sprite: BooleanLike;
-  absorbed_multiplier: number;
-  count_liquid_for_sprite: BooleanLike;
-  liquid_multiplier: number;
-  count_items_for_sprite: BooleanLike;
-  item_multiplier: number;
-  health_impacts_size: BooleanLike;
-  resist_triggers_animation: BooleanLike;
-  size_factor_for_sprite: number;
-  belly_sprite_to_affect: string;
 
   // Visuals (Belly Fullscreens Preview and Coloring)
   belly_fullscreen: string;

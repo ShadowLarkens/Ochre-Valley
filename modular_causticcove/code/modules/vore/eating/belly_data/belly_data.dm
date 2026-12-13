@@ -1,5 +1,14 @@
 /// This handles serializing, deserializing, and storing most data for an /obj/belly
 /datum/belly_data
+	/// Name of the belly. The owning /obj/belly mirrors this onto its atom name, see /obj/belly/proc/sync_from_belly_data()
+	var/name = "belly"
+	/// Flavor text description of inside sight/sound/smells/feels. Mirrored onto the /obj/belly atom like name
+	var/desc = "It's a belly! You're in it!"
+	/// Current mode the belly is set to from GLOB.belly_digest_modes. Only saved when save_digest_mode is set
+	var/digest_mode = DM_HOLD
+	/// Drain mode from GLOB.belly_drainmodes
+	var/drainmode = DR_NORMAL
+
 	/// Optional display name
 	var/display_name = ""
 	/// If all options for messages are shown
@@ -92,8 +101,6 @@
 	var/eating_privacy_local = "default"
 	/// If this belly shows up in belly selections for others.
 	var/is_feedable = TRUE
-	/// Selects between placing belly overlay in sleeper or normal vore mode. Exclusive
-	var/silicon_belly_overlay_preference = "Sleeper"
 	/// Multiplier for how filling mob types are in borg bellies
 	var/belly_mob_mult = 1
 	/// Multiplier for how filling items are in borg borg bellies. Items are also weighted on item size
@@ -108,7 +115,7 @@
 	var/absorbedrename_name = "%pred's %belly"
 	/// OV ADD - Hides belly if covered by clothing
 	var/hidden_by_armor = FALSE
-	/// Current item-related mode from item_digest_modes
+	/// Current item-related mode from GLOB.belly_item_digest_modes
 	var/item_digest_mode = IM_DIGEST_FOOD
 	/// Whether the belly will contaminate stuff
 	var/contaminates = TRUE
@@ -169,7 +176,7 @@
 	var/reagent_gen_cost_limit = 10
 	/// Belly has abilities to make liquids from digested/absorbed/drained prey and/or nutrition
 	var/reagentbellymode = FALSE
-	/// Reagent mode flags, see reagent_mode_flag_list
+	/// Reagent mode flags, see GLOB.belly_reagent_mode_flag_list
 	var/reagent_mode_flags = 0
 	/// Show liquids in belly overlay
 	var/show_liquids = FALSE
@@ -291,6 +298,10 @@
 	var/next_transfer_log = 0
 	/// Entrance count before spawm
 	var/entrance_log_count = 0
+	// Graph position in autotransfer graph
+	var/graph_pos_x = 0
+	// Graph position in autotransfer graph
+	var/graph_pos_y = 0
 
 	// Reference types that require special handling
 	/// Idle emotes that happen on their own, depending on the bellymode. Contains lists of strings indexed by bellymode
@@ -490,213 +501,6 @@
 		"%pred expels %item from their %belly!"
 	)
 
-/datum/belly_data/proc/non_ref_vars()
-	return list(
-		nameof(display_name),
-		nameof(message_mode),
-		nameof(vore_sound),
-		nameof(vore_verb),
-		nameof(release_verb),
-		nameof(nutrition_percent),
-		nameof(digest_max),
-		nameof(digest_brute),
-		nameof(digest_burn),
-		nameof(digest_oxy),
-		nameof(digest_tox),
-		nameof(digest_clone),
-		nameof(immutable),
-		nameof(escapable),
-		nameof(escapetime),
-		nameof(selectchance),
-		nameof(digestchance),
-		nameof(absorbchance),
-		nameof(escapechance),
-		nameof(escapechance_absorbed),
-		nameof(escape_stun),
-		nameof(transferchance),
-		nameof(transferchance_secondary),
-		nameof(save_digest_mode),
-		nameof(can_taste),
-		nameof(bulge_size),
-		nameof(display_absorbed_examine),
-		nameof(absorbed_desc),
-		nameof(shrink_grow_size),
-		nameof(transferlocation),
-		nameof(transferlocation_secondary),
-		nameof(transferlocation_absorb),
-		nameof(release_sound),
-		nameof(mode_flags),
-		nameof(fancy_vore),
-		nameof(is_wet),
-		nameof(wet_loop),
-		nameof(egg_type),
-		nameof(egg_name),
-		nameof(egg_size),
-		nameof(emote_time),
-		nameof(emote_active),
-		nameof(next_emote),
-		nameof(selective_preference),
-		nameof(eating_privacy_local),
-		nameof(is_feedable),
-		nameof(silicon_belly_overlay_preference),
-		nameof(belly_mob_mult),
-		nameof(belly_item_mult),
-		nameof(belly_overall_mult),
-		nameof(private_struggle),
-		nameof(absorbedrename_enabled),
-		nameof(absorbedrename_name),
-		nameof(hidden_by_armor),
-		nameof(autotransferchance),
-		nameof(autotransferwait),
-		nameof(autotransferlocation),
-		nameof(autotransfer_whitelist),
-		nameof(autotransfer_blacklist),
-		nameof(autotransfer_whitelist_items),
-		nameof(autotransfer_blacklist_items),
-		nameof(autotransferchance_secondary),
-		nameof(autotransferlocation_secondary),
-		nameof(autotransfer_secondary_whitelist),
-		nameof(autotransfer_secondary_blacklist),
-		nameof(autotransfer_secondary_whitelist_items),
-		nameof(autotransfer_secondary_blacklist_items),
-		nameof(autotransfer_enabled),
-		nameof(autotransfer_min_amount),
-		nameof(autotransfer_max_amount),
-		nameof(item_digest_mode),
-		nameof(contaminates),
-		nameof(contamination_flavor),
-		nameof(contamination_color),
-		nameof(belly_fullscreen),
-		nameof(disable_hud),
-		nameof(colorization_enabled),
-		nameof(belly_fullscreen_color),
-		nameof(belly_fullscreen_color2),
-		nameof(belly_fullscreen_color3),
-		nameof(belly_fullscreen_color4),
-		nameof(belly_fullscreen_alpha),
-		nameof(reagent_gen_cost_limit),
-		nameof(reagentbellymode),
-		nameof(reagent_mode_flags),
-		nameof(show_liquids),
-		nameof(show_fullness_messages),
-		nameof(liquid_overlay),
-		nameof(max_liquid_level),
-		nameof(mush_overlay),
-		nameof(reagent_touches),
-		nameof(mush_color),
-		nameof(mush_alpha),
-		nameof(max_mush),
-		nameof(min_mush),
-		nameof(item_mush_val),
-		nameof(metabolism_overlay),
-		nameof(metabolism_mush_ratio),
-		nameof(max_ingested),
-		nameof(ingested_color),
-		nameof(custom_ingested_color),
-		nameof(custom_ingested_alpha),
-		nameof(nutri_reagent_gen),
-		nameof(is_beneficial),
-		nameof(reagent_name),
-		nameof(reagentid),
-		nameof(reagentcolor),
-		nameof(custom_reagentcolor),
-		nameof(custom_reagentalpha),
-		nameof(gen_cost),
-		nameof(gen_amount),
-		nameof(gen_interval),
-		nameof(gen_time),
-		nameof(gen_time_display),
-		nameof(custom_max_volume),
-		nameof(digest_nutri_gain),
-		nameof(reagent_transfer_verb),
-		nameof(vorefootsteps_sounds),
-		nameof(liquid_fullness1_messages),
-		nameof(liquid_fullness2_messages),
-		nameof(liquid_fullness3_messages),
-		nameof(liquid_fullness4_messages),
-		nameof(liquid_fullness5_messages),
-		nameof(displayed_message_flags),
-		nameof(vorespawn_blacklist),
-		nameof(vorespawn_absorbed),
-		nameof(special_entrance_sound),
-		nameof(slow_digestion),
-		nameof(slow_brutal),
-		nameof(sound_volume),
-		nameof(speedy_mob_processing),
-		nameof(cycle_sloshed),
-		nameof(egg_cycles),
-		nameof(recycling),
-		nameof(entrance_logs),
-		nameof(noise_freq),
-		nameof(item_digest_logs),
-		nameof(storing_nutrition),
-		nameof(belchchance),
-		nameof(bellytemperature),
-		nameof(temperature_damage),
-		nameof(last_transfer_log),
-		nameof(next_transfer_log),
-		nameof(entrance_log_count),
-	)
-
-/datum/belly_data/proc/list_vars()
-	return list(
-		nameof(emote_lists),
-		nameof(autotransferextralocation),
-		nameof(autotransferextralocation_secondary),
-		nameof(generated_reagents),
-		nameof(vorespawn_whitelist),
-		nameof(fullness1_messages),
-		nameof(fullness2_messages),
-		nameof(fullness3_messages),
-		nameof(fullness4_messages),
-		nameof(fullness5_messages),
-		nameof(struggle_messages_outside),
-		nameof(struggle_messages_inside),
-		nameof(absorbed_struggle_messages_outside),
-		nameof(absorbed_struggle_messages_inside),
-		nameof(escape_attempt_messages_owner),
-		nameof(escape_attempt_messages_prey),
-		nameof(escape_messages_owner),
-		nameof(escape_messages_prey),
-		nameof(escape_messages_outside),
-		nameof(escape_item_messages_owner),
-		nameof(escape_item_messages_prey),
-		nameof(escape_item_messages_outside),
-		nameof(escape_fail_messages_owner),
-		nameof(escape_fail_messages_prey),
-		nameof(escape_attempt_absorbed_messages_owner),
-		nameof(escape_attempt_absorbed_messages_prey),
-		nameof(escape_absorbed_messages_owner),
-		nameof(escape_absorbed_messages_prey),
-		nameof(escape_absorbed_messages_outside),
-		nameof(escape_fail_absorbed_messages_owner),
-		nameof(escape_fail_absorbed_messages_prey),
-		nameof(primary_transfer_messages_owner),
-		nameof(primary_transfer_messages_prey),
-		nameof(secondary_transfer_messages_owner),
-		nameof(secondary_transfer_messages_prey),
-		nameof(primary_autotransfer_messages_owner),
-		nameof(primary_autotransfer_messages_prey),
-		nameof(secondary_autotransfer_messages_owner),
-		nameof(secondary_autotransfer_messages_prey),
-		nameof(digest_chance_messages_owner),
-		nameof(digest_chance_messages_prey),
-		nameof(absorb_chance_messages_owner),
-		nameof(absorb_chance_messages_prey),
-		nameof(select_chance_messages_owner),
-		nameof(select_chance_messages_prey),
-		nameof(digest_messages_owner),
-		nameof(digest_messages_prey),
-		nameof(absorb_messages_owner),
-		nameof(absorb_messages_prey),
-		nameof(unabsorb_messages_owner),
-		nameof(unabsorb_messages_prey),
-		nameof(examine_messages),
-		nameof(examine_messages_absorbed),
-		nameof(trash_eater_in),
-		nameof(trash_eater_out),
-	)
-
 /// Creates a copy of us with all the same variables, but any ref types are deep copied
 /datum/belly_data/proc/clone()
 	var/datum/belly_data/copy = new()
@@ -704,58 +508,10 @@
 	// Non-reference types
 	for(var/V in non_ref_vars())
 		copy.vars[V] = vars[V]
+	copy.digest_mode = digest_mode
 
 	// Reference types
 	for(var/V in list_vars())
 		copy.vars[V] = deepCopyList(vars[V])
 
 	return copy
-
-
-// (De)serialization for belly_data and bellies
-/datum/belly_data/serialize()
-	// we do not include a type header because of our unique serialization method
-	var/list/data = list()
-
-	for(var/V in non_ref_vars() + list_vars())
-		if(vars[V] != initial(vars[V]))
-			data[V] = vars[V]
-
-	return data
-
-/datum/belly_data/deserialize(list/data)
-	for(var/V in non_ref_vars() + list_vars())
-		if(V in data)
-			vars[V] = data[V]
-
-	return data
-
-/obj/belly/vars_to_save()
-	var/list/L = list(
-		nameof(name),
-		nameof(desc)
-	)
-
-	if(belly_data.save_digest_mode)
-		L += nameof(digest_mode)
-
-	return L
-
-/obj/belly/serialize()
-	var/list/data = ..()
-	// for legacy savefile compat we have to flatten this out
-	data += belly_data.serialize()
-	return data
-
-/obj/belly/deserialize(list/data)
-	. = ..()
-	belly_data.deserialize(data)
-
-	reagent_chosen = belly_data.reagentid
-	ReagentSwitch()
-	STOP_PROCESSING(SSbellies, src)
-	STOP_PROCESSING(SSobj, src)
-	if(belly_data.speedy_mob_processing)
-		START_PROCESSING(SSobj, src)
-	else
-		START_PROCESSING(SSbellies, src)

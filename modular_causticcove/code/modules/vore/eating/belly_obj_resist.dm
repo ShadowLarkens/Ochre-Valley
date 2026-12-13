@@ -69,7 +69,7 @@
 
 	var/struggle_user_message = span_alert(belly_format_string(belly_data.struggle_messages_inside, living_prey))
 	to_chat(living_prey, struggle_user_message)
-	to_chat(owner, span_warning("Your prey appears to be unable to make any progress in escaping your [lowertext(name)]."))
+	to_chat(owner, span_warning("Your prey appears to be unable to make any progress in escaping your [lowertext(belly_data.name)]."))
 
 /obj/belly/proc/resist_default_escape(mob/living/living_prey, obj/item/prey_item)
 	var/escape_attempt_owner_message = span_warning(belly_format_string(belly_data.escape_attempt_messages_owner, living_prey))
@@ -169,12 +169,12 @@
 
 	var/obj/belly/dest_belly
 	for(var/obj/belly/current_belly as anything in owner.vore_organs)
-		if(current_belly.name == belly_data.transferlocation)
+		if(current_belly.belly_data.name == belly_data.transferlocation)
 			dest_belly = current_belly
 			break
 
 	if(!dest_belly)
-		to_chat(owner, span_warning("Something went wrong with your belly transfer settings. Your <b>[lowertext(name)]</b> has had it's transfer chance and transfer location cleared as a precaution."))
+		to_chat(owner, span_warning("Something went wrong with your belly transfer settings. Your <b>[lowertext(belly_data.name)]</b> has had it's transfer chance and transfer location cleared as a precaution."))
 		belly_data.transferchance = 0
 		belly_data.transferlocation = null
 		return TRUE
@@ -197,12 +197,12 @@
 
 	var/obj/belly/dest_belly
 	for(var/obj/belly/current_belly as anything in owner.vore_organs)
-		if(current_belly.name == belly_data.transferlocation_secondary)
+		if(current_belly.belly_data.name == belly_data.transferlocation_secondary)
 			dest_belly = current_belly
 			break
 
 	if(!dest_belly)
-		to_chat(owner, span_warning("Something went wrong with your belly transfer settings. Your <b>[lowertext(name)]</b> has had it's transfer chance and transfer location cleared as a precaution."))
+		to_chat(owner, span_warning("Something went wrong with your belly transfer settings. Your <b>[lowertext(belly_data.name)]</b> has had it's transfer chance and transfer location cleared as a precaution."))
 		belly_data.transferchance_secondary = 0
 		belly_data.transferlocation_secondary = null
 		return TRUE
@@ -220,36 +220,36 @@
 	return TRUE
 
 /obj/belly/proc/resist_check_absorbchance(mob/living/living_prey)
-	if(!prob(belly_data.absorbchance) || digest_mode == DM_ABSORB) //After that, let's have it run the absorb chance.
+	if(!prob(belly_data.absorbchance) || belly_data.digest_mode == DM_ABSORB) //After that, let's have it run the absorb chance.
 		return FALSE
 	var/absorb_chance_owner_message = span_warning(belly_format_string(belly_data.absorb_chance_messages_owner, living_prey))
 	var/absorb_chance_prey_message = span_warning(belly_format_string(belly_data.absorb_chance_messages_prey, living_prey))
 
 	to_chat(living_prey, absorb_chance_prey_message)
 	to_chat(owner, absorb_chance_owner_message)
-	digest_mode = DM_ABSORB
+	belly_data.digest_mode = DM_ABSORB
 	return TRUE
 
 /obj/belly/proc/resist_check_digestchance(mob/living/living_prey)
-	if(!prob(belly_data.digestchance) || digest_mode == DM_DIGEST) //Then, let's see if it should run the digest chance.
+	if(!prob(belly_data.digestchance) || belly_data.digest_mode == DM_DIGEST) //Then, let's see if it should run the digest chance.
 		return FALSE
 	var/digest_chance_owner_message = span_warning(belly_format_string(belly_data.digest_chance_messages_owner, living_prey))
 	var/digest_chance_prey_message = span_warning(belly_format_string(belly_data.digest_chance_messages_prey, living_prey))
 
 	to_chat(living_prey, digest_chance_prey_message)
 	to_chat(owner, digest_chance_owner_message)
-	digest_mode = DM_DIGEST
+	belly_data.digest_mode = DM_DIGEST
 	return TRUE
 
 /obj/belly/proc/resist_check_selectchance(mob/living/living_prey)
-	if(!prob(belly_data.selectchance) || digest_mode == DM_SELECT) //Finally, let's see if it should run the selective mode chance.
+	if(!prob(belly_data.selectchance) || belly_data.digest_mode == DM_SELECT) //Finally, let's see if it should run the selective mode chance.
 		return FALSE
 	var/select_chance_owner_message = span_warning(belly_format_string(belly_data.select_chance_messages_owner, living_prey))
 	var/select_chance_prey_message = span_warning(belly_format_string(belly_data.select_chance_messages_prey, living_prey))
 
 	to_chat(living_prey, select_chance_prey_message)
 	to_chat(owner, select_chance_owner_message)
-	digest_mode = DM_SELECT
+	belly_data.digest_mode = DM_SELECT
 	return TRUE
 
 // Absorbed resist handling

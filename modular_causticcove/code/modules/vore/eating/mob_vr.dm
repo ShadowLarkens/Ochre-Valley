@@ -114,3 +114,5 @@
 	var/faction_bump_vore = FALSE	// Don't bump nom mobs of the same faction
 
 	var/do_not_disturb = FALSE	// ERP Scrying Privacy
+
+	var/loaded_by_slot = null // Provenance for pref saving

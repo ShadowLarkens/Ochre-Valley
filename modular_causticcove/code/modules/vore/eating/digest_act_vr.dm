@@ -101,7 +101,7 @@
 		if(istype(B) && recycled)
 			g_damage = w_class / 2
 			if(B.item_digest_logs)
-				to_chat(B.owner, span_notice("[src] was digested inside your [lowertext(B.name)]."))
+				to_chat(B.owner, span_notice("[src] was digested inside your [lowertext(B.belly_data.name)]."))
 			qdel(src)
 		else if(istype(src,/obj/item/stack))
 			var/obj/item/stack/S = src
@@ -124,7 +124,7 @@
 				if(goodmeal.trash)
 					new goodmeal.trash(src)*/
 		if(istype(B) && B.belly_data.item_digest_logs)
-			to_chat(B.owner, span_notice("[src] was digested inside your [lowertext(B.name)]."))
+			to_chat(B.owner, span_notice("[src] was digested inside your [lowertext(B.belly_data.name)]."))
 		if(istype(src,/obj/item/storage/belt))	//OV EDIT START - INVENTORY RETURN PORT FROM RS#1261
 			if(isliving(src.loc))
 				SSinventory_return.beltcheck(src.loc,TRUE)

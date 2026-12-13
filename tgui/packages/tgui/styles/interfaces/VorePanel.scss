@@ -39,3 +39,9 @@
   overflow: hidden;
   padding: var(--space-m);
 }
+
+#VorePanel__InfinitePlane {
+  & > div {
+    transition: none !important;
+  }
+}

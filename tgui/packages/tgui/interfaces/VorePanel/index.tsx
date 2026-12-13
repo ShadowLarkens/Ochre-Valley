@@ -1,14 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useBackend } from 'tgui/backend';
 import { Window } from 'tgui/layouts';
-import { Button, Icon, NoticeBox, Stack, Tabs } from 'tgui-core/components';
-
-import type { Data } from './types';
-import { VoreBellySelectionAndCustomization } from './VorePanelMainTabs/VoreBellySelectionAndCustomization';
-import { VoreInsidePanel } from './VorePanelMainTabs/VoreInsidePanel';
-import { VoreUserGeneral } from './VorePanelMainTabs/VoreUserGeneral';
-import { VoreUserPreferences } from './VorePanelMainTabs/VoreUserPreferences';
-import { VoreContentsPreyPanel } from './VoreSelectedBellyTabs/VoreContentsPreyPanel';
+import { Button, NoticeBox, Stack, Tabs } from 'tgui-core/components';
+import { VoreContentsPreyPanel } from './components/BellyUI/tabs/ContentTab/VoreContentsPreyPanel';
+import { VoreHomepage } from './pages/VoreHomepage';
+import { VoreInsidePanel } from './pages/VoreInsidePanel';
+import { VoreMobBellies } from './pages/VoreMobBellies';
+import { VorePresetPanel } from './pages/VorePresetPanel';
+import { type Data, VoreActiveTab } from './types';
 
 /**
  * There are three main sections to this UI.
@@ -22,82 +21,48 @@ export const VorePanel = () => {
 
   const {
     active_tab,
-    active_vore_tab,
     persist_edit_mode,
+    can_manage_bellies,
+    is_vore_charmob,
     inside,
     our_bellies,
-    selected,
-    prefs,
-    show_pictures,
-    icon_overflow,
     prey_abilities,
     intent_data,
     host_mobtype,
     unsaved_changes,
-    vore_words,
-    general_pref_data,
-    min_belly_name,
-    max_belly_name,
-    presets,
   } = data;
 
   const [editMode, setEditMode] = useState(!!persist_edit_mode);
-
-  useEffect(() => {
-    if (active_tab === 1 && !inside?.ref) {
-      act('change_tab', { tab: 0 });
-    }
-  }, [inside?.ref]);
-
   const tabs: (React.JSX.Element | null | undefined)[] = [];
 
-  tabs[0] = our_bellies && selected && host_mobtype && (
-    <VoreBellySelectionAndCustomization
-      activeVoreTab={active_vore_tab}
-      our_bellies={our_bellies}
-      selected={selected}
-      show_pictures={show_pictures}
-      host_mobtype={host_mobtype}
-      icon_overflow={icon_overflow}
-      vore_words={vore_words}
-      toggleEditMode={setEditMode}
-      editMode={editMode}
-      persist_edit_mode={persist_edit_mode}
-      minBellyName={min_belly_name}
-      maxBellyName={max_belly_name}
-      presets={presets}
-    />
+  tabs[VoreActiveTab.Home] = <VoreHomepage />;
+  tabs[VoreActiveTab.MobBellies] =
+    our_bellies && host_mobtype && can_manage_bellies ? (
+      <VoreMobBellies toggleEditMode={setEditMode} editMode={editMode} />
+    ) : null;
+  tabs[VoreActiveTab.Prey] = (
+    <>
+      <VoreInsidePanel inside={inside} />
+      <VoreContentsPreyPanel
+        inside={inside}
+        prey_abilities={prey_abilities}
+        intent_data={intent_data}
+      />
+    </>
   );
-  tabs[1] = (
-    <VoreContentsPreyPanel
-      inside={inside}
-      prey_abilities={prey_abilities}
-      intent_data={intent_data}
-      show_pictures={show_pictures}
-      icon_overflow={icon_overflow}
-    />
-  );
-  tabs[2] = general_pref_data && our_bellies && (
-    <VoreUserGeneral
-      general_pref_data={general_pref_data}
-      our_bellies={our_bellies}
-      editMode={editMode}
-      toggleEditMode={setEditMode}
-      persist_edit_mode={persist_edit_mode}
-      presets={presets}
-    />
-  );
-  tabs[3] = prefs && <VoreUserPreferences prefs={prefs} />;
+  tabs[VoreActiveTab.Presets] = <VorePresetPanel />;
 
   return (
-    <Window width={1030} height={760}>
-      <Window.Content>
+    <Window width={1200} height={760}>
+      <Window.Content fitted>
         <Stack fill vertical>
-          <Stack.Item>
-            {(unsaved_changes && (
+          {(unsaved_changes && is_vore_charmob && (
+            <Stack.Item>
               <NoticeBox danger>
                 <Stack>
-                  <Stack.Item basis="90%">Warning: Unsaved Changes!</Stack.Item>
+                  <Stack.Item basis="90%">
+                    Warning: Unsaved Preference Changes!
+                  </Stack.Item>
                   <Stack.Item>
                     <Button icon="save" onClick={() => act('saveprefs')}>
                       Save Prefs
@@ -111,52 +76,59 @@ export const VorePanel = () => {
                         act('exportpanel');
                       }}
                     >
-                      Save Prefs & Export Selected Belly
+                      Save Prefs & Export
                     </Button>
                   </Stack.Item>
                 </Stack>
               </NoticeBox>
-            )) ||
-              ''}
-          </Stack.Item>
-          <Stack.Item basis={inside?.desc?.length || 0 > 500 ? '30%' : '20%'}>
-            <VoreInsidePanel inside={inside} />
-          </Stack.Item>
+            </Stack.Item>
+          )) ||
+            ''}
           <Stack.Item>
             <Tabs>
               <Tabs.Tab
-                selected={active_tab === 0}
-                onClick={() => act('change_tab', { tab: 0 })}
+                selected={active_tab === VoreActiveTab.Home}
+                onClick={() => act('change_tab', { tab: VoreActiveTab.Home })}
+                icon="house"
+                pr={1}
               >
-                Bellies
-                <Icon name="list" ml={0.5} />
+                Home
               </Tabs.Tab>
-              {!!inside.ref && (
+              {can_manage_bellies ? (
                 <Tabs.Tab
-                  selected={active_tab === 1}
-                  onClick={() => act('change_tab', { tab: 1 })}
+                  selected={active_tab === VoreActiveTab.MobBellies}
+                  onClick={() =>
+                    act('change_tab', { tab: VoreActiveTab.MobBellies })
+                  }
+                  icon="circle-user"
+                  pr={1}
                 >
-                  Inside
-                  <Icon name="person-shelter" ml={0.5} />
+                  Mob Bellies
                 </Tabs.Tab>
-              )}
+              ) : null}
               <Tabs.Tab
-                selected={active_tab === 2}
-                onClick={() => act('change_tab', { tab: 2 })}
+                selected={active_tab === VoreActiveTab.Presets}
+                onClick={() =>
+                  act('change_tab', { tab: VoreActiveTab.Presets })
+                }
+                icon="list"
+                pr={1}
               >
-                General
-                <Icon name="user-circle" ml={0.5} />
+                Presets
               </Tabs.Tab>
               <Tabs.Tab
-                selected={active_tab === 3}
-                onClick={() => act('change_tab', { tab: 3 })}
+                selected={active_tab === VoreActiveTab.Prey}
+                onClick={() => act('change_tab', { tab: VoreActiveTab.Prey })}
+                icon="carrot"
+                pr={1}
               >
-                Preferences
-                <Icon name="user-cog" ml={0.5} />
+                Prey
               </Tabs.Tab>
             </Tabs>
           </Stack.Item>
-          <Stack.Item grow>{tabs[active_tab] || 'Error'}</Stack.Item>
+          <Stack.Item grow ml={1} mr={1}>
+            {tabs[active_tab] || 'Error'}
+          </Stack.Item>
         </Stack>
       </Window.Content>
     </Window>

@@ -1557,6 +1557,19 @@ GLOBAL_LIST_INIT(freon_color_matrix, list("#2E5E69", "#60A2A8", "#A1AFB1", rgb(0
 
 	return container
 
+// OV Edit Start
+/// The same as send_appearance, but takes a full atom as a target and directly uses it on the container's vis_contents
+/mob/proc/send_appearance_continuous(atom/target) as /atom/movable/screen
+	RETURN_TYPE(/atom/movable/screen)
+	if(!hud_used || isnull(target))
+		return
+
+	var/atom/movable/screen/container = new
+	container.vis_contents += target
+	hud_used.vis_holder.vis_contents += container
+	return container
+// OV Edit End
+
 /mob/proc/remove_appearance(atom/movable/container)
 	if(!hud_used)
 		return
