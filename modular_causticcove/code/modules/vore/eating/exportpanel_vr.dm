@@ -22,19 +22,23 @@
 
 	// Only presets are exported. Live bellies are never written anywhere unless saved into a preset first
 	var/list/presets = list()
-	var/dir = get_vore_preset_directory(user.ckey)
-	for(var/filename in flist(dir))
-		if(!endswith(filename, ".json"))
+	var/list/entries = read_vore_presets(user.ckey)
+	for(var/key in entries)
+		var/list/entry = entries[key]
+		if(!istype(entry))
 			continue
-		var/datum/belly_preset/preset = new()
-		preset.load_from_file(dir, filename)
 		var/list/bellies = list()
-		for(var/datum/belly_data/bd as anything in preset.bellies)
-			UNTYPED_LIST_ADD(bellies, export_belly(bd))
+		for(var/belly_file in entry["bellies"])
+			if(!istext(belly_file))
+				continue
+			var/datum/belly_data/bd = new()
+			if(bd.load_from_file(get_vore_belly_directory(user.ckey), belly_file))
+				UNTYPED_LIST_ADD(bellies, export_belly(bd))
+			qdel(bd)
 		UNTYPED_LIST_ADD(presets, list(
-			"name" = preset.name,
-			"icon" = preset.icon,
-			"slots" = preset.slots,
+			"name" = entry["name"],
+			"icon" = entry["icon"],
+			"slots" = entry["slots"],
 			"bellies" = bellies,
 		))
 	data["presets"] = presets

@@ -11,6 +11,7 @@ import {
   Section,
   Stack,
   Tabs,
+  Tooltip,
 } from 'tgui-core/components';
 import { VoreAutotransferFlowchartContent } from '../components/BellyUI/tabs/AutotransferFlowchart/VoreAutotransferFlowchart';
 import { VoreBellyUI } from '../components/BellyUI/VoreBellyUI';
@@ -89,6 +90,18 @@ export const VorePresetPanel = () => {
                     <Divider />
                     {active_preset ? (
                       <>
+                        <Tabs.Tab
+                          icon="file"
+                          onClick={() => act('preset_add_belly_reference')}
+                        >
+                          <Tooltip
+                            content="Add a reference to an existing belly preset.\
+                          This will not copy the belly, but will instead reference it.\
+                          Changes to the referenced belly will affect this preset as well."
+                          >
+                            Reference Belly
+                          </Tooltip>
+                        </Tabs.Tab>
                         <Tabs.Tab
                           icon="plus"
                           onClick={() => setCreateNewBelly(true)}
@@ -188,13 +201,13 @@ const VorePresetSelector = () => {
           gap: '4px',
         }}
       >
-        {data.belly_presets.map((preset) => (
+        {data.belly_presets.map((preset, index) => (
           <ImageButton
             fluid
-            key={preset.filename}
+            key={index}
             fallbackIcon={preset.icon}
-            selected={data.active_preset?.filename === preset.filename}
-            onClick={() => act('preset_load', { filename: preset.filename })}
+            selected={data.active_preset?.name === preset.name}
+            onClick={() => act('preset_load', { index: index + 1 })}
             height={5}
           >
             {preset.name}
@@ -261,9 +274,7 @@ const VorePresetEditor = () => {
             <Stack.Item>
               <Button
                 backgroundColor="bad"
-                onClick={() =>
-                  act('preset_delete', { filename: active_preset.filename })
-                }
+                onClick={() => act('preset_delete_active')}
               >
                 DELETE
               </Button>
@@ -306,7 +317,7 @@ const VorePresetAutotransfer = () => {
 };
 
 const VorePresetBellyEditor = () => {
-  const { act, data } = useBackendStrict<Data>();
+  const { data } = useBackendStrict<Data>();
   const { selected, active_preset, persist_edit_mode } = data;
 
   const [editMode, toggleEditMode] = useState(false);

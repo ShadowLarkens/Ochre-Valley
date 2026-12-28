@@ -101,7 +101,7 @@ GLOBAL_LIST_INIT(vore_attr_damage_types, list(
 						failure_msg = "No duplicate belly names, please."
 						break
 			else
-				for(var/datum/belly_data/preset_belly as anything in active_preset.bellies)
+				for(var/datum/belly_data/preset_belly as anything in active_preset.preset_belly_data)
 					if(lowertext(new_name) == lowertext(preset_belly.name))
 						failure_msg = "No duplicate belly names, please."
 						break
@@ -685,7 +685,7 @@ GLOBAL_LIST_INIT(vore_attr_damage_types, list(
 				return FALSE
 
 			if(!live_belly)
-				active_preset.bellies -= belly_data
+				active_preset.preset_belly_data -= belly_data
 				if(selected_preset_belly == belly_data)
 					selected_preset_belly = null
 				active_preset_unsaved = TRUE

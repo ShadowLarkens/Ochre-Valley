@@ -426,7 +426,7 @@
 		var/datum/belly_preset/existing = find_vore_preset_for_slot(client_ckey, slot)
 		if(existing)
 			// Don't clobber what may be newer data
-			log_game("VORE SAVE: [client_ckey] slot [slot]: belly_prefs not converted, preset [existing.filename] already has this slot. Legacy data kept.")
+			log_game("VORE SAVE: [client_ckey] slot [slot]: belly_prefs not converted, preset [existing.name] already has this slot. Legacy data kept.")
 		else if(!migrate_belly_prefs())
 			log_game("VORE SAVE: [client_ckey] slot [slot]: FAILED to convert belly_prefs to a preset. Legacy data kept, will retry on next load.")
 			log_runtime("Loading: [path] failed to migrate belly_prefs to a preset")
@@ -444,14 +444,17 @@
 /// Creates a preset targeting our slot from legacy belly_prefs data. TRUE once a preset holds the slot's bellies.
 /datum/vore_preferences/proc/migrate_belly_prefs()
 	var/datum/belly_preset/preset = new()
-	preset.load_from_data(list(
-		"name" = "Slot [slot]",
-		"slots" = list(slot),
-		"bellies" = belly_prefs,
-	))
-	preset.filename = make_vore_preset_filename(client_ckey)
-	if(!preset.write_to_disk(client_ckey))
+	var/list/belly_pref_lists = belly_prefs.Copy()
+	preset.name = "Slot [slot]"
+	preset.slots = list(slot)
+	for(var/list/belly_prefs_data in belly_pref_lists)
+		var/datum/belly_data/bd = new()
+		bd.deserialize(belly_prefs_data)
+		preset.preset_belly_data += bd
+	if(!preset.save_to_disk(client_ckey))
+		qdel(preset)
 		return FALSE
+	qdel(preset)
 	client?.mob?.vorePanel?.invalidate_preset_cache()
 	return TRUE
 

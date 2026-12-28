@@ -19,7 +19,7 @@
 		if("import_bellies")
 			import_belly(ui.user, params["data"], params["name"], params["icon"], params["slots"], params["target"])
 
-/datum/vore_look/import_panel/proc/import_belly(mob/host, list/input_data, preset_name, preset_icon, list/preset_slots, target_filename)
+/datum/vore_look/import_panel/proc/import_belly(mob/host, list/input_data, preset_name, preset_icon, list/preset_slots, target_index)
 	var/list/valid_names = list()
 	var/list/valid_lists = list()
 	var/list/lower_names = list()
@@ -48,7 +48,7 @@
 
 	// No target means a new preset
 	var/datum/belly_preset/preset
-	var/is_new = !length(target_filename)
+	var/is_new = !length(target_index)
 	var/list/free_slots = list()
 	var/confirm_message
 	// Names of the preset bellies the import would change
@@ -57,6 +57,11 @@
 		preset_name = istext(preset_name) ? sanitize(html_decode(preset_name), MAX_NAME_LEN) : null
 		if(!length(preset_name))
 			preset_name = "Imported"
+		// Preset names are their identity, so an imported name may not collide with an existing one
+		var/datum/vore_look/panel = host.vorePanel
+		if(panel?.preset_name_taken(preset_name))
+			tgui_alert_async(host, "A preset called \"[preset_name]\" already exists. Rename or remove it before importing a new preset with that name.", "Error!")
+			return FALSE
 
 		// Keep the slots it was exported with, unless one of our presets already has them
 		if(islist(preset_slots))
@@ -68,7 +73,7 @@
 		var/slot_note = length(free_slots) ? " It will be used for character slot [jointext(free_slots, ", ")]." : ""
 		confirm_message = "This will create a new preset called [preset_name] with [length(valid_names)] bell[length(valid_names) == 1 ? "y" : "ies"].[slot_note]"
 	else
-		preset = load_import_target(host, target_filename)
+		preset = load_import_target(host, target_index)
 		if(!preset)
 			return FALSE
 		for(var/incoming_name in valid_names)
@@ -96,24 +101,24 @@
 			preset.icon = preset_icon
 	else
 		// Read it again, it may have changed while the alert was open
-		preset = load_import_target(host, target_filename)
+		preset = load_import_target(host, target_index)
 		if(!preset)
 			return FALSE
 
 	// Bellies that transfer targets may point at: the ones being imported and the ones already there
 	var/list/location_names = valid_names.Copy()
-	for(var/datum/belly_data/existing_belly as anything in preset.bellies)
+	for(var/datum/belly_data/existing_belly as anything in preset.preset_belly_data)
 		location_names |= html_decode(existing_belly.name)
 
 	var/imported = 0
 	for(var/list/belly_data in valid_lists)
 		var/datum/belly_data/new_belly = find_preset_belly(preset, belly_data["name"])
 		if(!new_belly)
-			if(length(preset.bellies) >= BELLIES_MAX)
+			if(length(preset.preset_belly_data) >= BELLIES_MAX)
 				continue
 			new_belly = new()
 			new_belly.name = html_encode(belly_data["name"])
-			preset.bellies += new_belly
+			preset.preset_belly_data += new_belly
 		imported++
 
 		if(istext(belly_data["display_name"]))
@@ -1132,27 +1137,30 @@
 		if(isnum(belly_data["custom_reagentalpha"]))
 			new_belly.custom_reagentalpha = CLAMP(belly_data["custom_reagentalpha"], 0, 255)
 
-	if(!save_imported_preset(host, preset, is_new))
+	if(!save_imported_preset(host, preset))
 		return FALSE
 	if(imported < length(valid_lists))
 		to_chat(host, span_warning("[length(valid_lists) - imported] bellies were left out, a preset can hold at most [BELLIES_MAX]."))
 	to_chat(host, span_notice("Imported [imported] bell[imported == 1 ? "y" : "ies"] into the preset [preset.name]."))
 	return TRUE
 
-/// A fresh copy of the preset being imported into, or null (with an alert) if it can't be written to right now
-/datum/vore_look/import_panel/proc/load_import_target(mob/user, filename)
+/// A fresh copy of the preset at this 1-based index, or null (with an alert) if it can't be read right now
+/datum/vore_look/import_panel/proc/load_import_target(mob/user, index)
 	var/datum/vore_look/panel = user.vorePanel
-	if(!panel?.is_valid_preset_filename(filename))
+	var/list/entry = panel?.preset_entry_at(index)
+	if(!entry)
 		tgui_alert_async(user, "That preset no longer exists.", "Error!")
 		return null
 	var/datum/belly_preset/preset = new()
-	preset.load_from_file(get_vore_preset_directory(user.ckey), filename)
+	preset.load_from_data(entry)
+	preset.load_belly_data(user.ckey)
+	preset.entry_id = preset.name
 	return preset
 
 /// The belly in preset with this (not yet encoded) name, ignoring case
 /datum/vore_look/import_panel/proc/find_preset_belly(datum/belly_preset/preset, belly_name)
 	var/wanted = lowertext(html_encode(belly_name))
-	for(var/datum/belly_data/existing_belly as anything in preset.bellies)
+	for(var/datum/belly_data/existing_belly as anything in preset.preset_belly_data)
 		if(lowertext(existing_belly.name) == wanted)
 			return existing_belly
 	return null

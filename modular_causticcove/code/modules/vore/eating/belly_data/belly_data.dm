@@ -2,6 +2,8 @@
 /datum/belly_data
 	/// Name of the belly. The owning /obj/belly mirrors this onto its atom name, see /obj/belly/proc/sync_from_belly_data()
 	var/name = "belly"
+	/// Filename in the owning ckey's bellies/ directory this datum belongs to, used as a save identity
+	var/filename
 	/// Flavor text description of inside sight/sound/smells/feels. Mirrored onto the /obj/belly atom like name
 	var/desc = "It's a belly! You're in it!"
 	/// Current mode the belly is set to from GLOB.belly_digest_modes. Only saved when save_digest_mode is set

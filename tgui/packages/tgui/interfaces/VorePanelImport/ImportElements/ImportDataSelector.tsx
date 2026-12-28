@@ -28,13 +28,13 @@ export const ImportDataSelector = (props: {
   } = props;
 
   const [searchText, setSearchText] = useState('');
-  // Filename of the preset to import into, empty for a new one
+  // 1-based index in presets.json of the preset to import into, empty for a new one
   const [target, setTarget] = useState('');
 
   const targetOptions = [
     { value: '', displayText: 'New preset' },
-    ...(data.presets ?? []).map((preset) => ({
-      value: preset.filename,
+    ...(data.presets ?? []).map((preset, index) => ({
+      value: String(index + 1),
       displayText: preset.name,
     })),
   ];

@@ -189,7 +189,7 @@
 /// The belly_data attribute edits apply to: the selected preset belly on the presets tab, otherwise the selected live belly's
 /datum/vore_look/proc/get_edit_belly_data()
 	if(is_editing_preset())
-		if(active_preset && (selected_preset_belly in active_preset.bellies))
+		if(active_preset && (selected_preset_belly in active_preset.preset_belly_data))
 			return selected_preset_belly
 		return null
 	var/obj/belly/live_belly = get_edit_live_belly()
@@ -363,7 +363,7 @@
 			return TRUE
 		if("move_belly")
 			var/dir = text2num(params["dir"])
-			var/list/list_to_edit = is_editing_preset() ? active_preset?.bellies : host.vore_organs
+			var/list/list_to_edit = is_editing_preset() ? active_preset?.preset_belly_data : host.vore_organs
 			if(LAZYLEN(list_to_edit) <= 1)
 				to_chat(ui.user, span_warning("You can't sort bellies with only one belly to sort..."))
 				return TRUE
@@ -1313,7 +1313,7 @@
 	// Establish ownership
 	var/owned = FALSE
 	var/associated_belly = null
-	if(belly_data in active_preset?.bellies)
+	if(belly_data in active_preset?.preset_belly_data)
 		owned = TRUE
 	else
 		for(var/obj/belly/B as anything in host.vore_organs)

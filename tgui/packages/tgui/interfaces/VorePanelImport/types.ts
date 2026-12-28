@@ -1,5 +1,5 @@
 export type ServerData = {
-  presets: { name: string; icon: string; filename: string }[] | null;
+  presets: { name: string; icon: string }[] | null;
 };
 
 export type ImportData = DesiredData | Record<string, unknown>;

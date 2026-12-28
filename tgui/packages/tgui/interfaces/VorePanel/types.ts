@@ -34,18 +34,16 @@ export type Data = {
 } & AutomaticData &
   ConstantData;
 
-/** One preset file on disk, from get_available_presets() */
+/** One preset entry in presets.json, from get_available_presets() */
 export type BellyPresetEntry = {
   name: string;
   icon: string;
-  filename: string;
 };
 
 /** The loaded preset, from get_active_preset_data() */
 export type ActivePresetData = {
   name: string;
   icon: string;
-  filename: string;
   slots: { id: number; name: string }[];
   bellies: BellyData[];
   /** Edits not yet written to disk with preset_save */
